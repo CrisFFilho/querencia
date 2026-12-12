@@ -1,0 +1,32 @@
+{% extends "core/pagina.html" %}
+{% load l10n %}
+{% block titulo_aba %}Coreografias{% endblock %}
+{% block emoji %}🎶{% endblock %}
+{% block titulo_pagina %}Coreografias{% endblock %}
+{% block subtitulo %}{{ musicas|length }} música{{ musicas|length|pluralize }} · monte quem fica onde no tablado{% endblock %}
+{% block acoes %}<a href="{% url 'coreografias:criar' %}" class="btn-primario">➕ Nova música</a>{% endblock %}
+
+{% block pagina %}
+  <div class="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
+    {% for m in musicas %}
+      <a href="{% url 'coreografias:escalacao' m.pk %}" class="surgir group cartao block transition hover:-translate-y-1 hover:shadow-xl" style="--i: {{ forloop.counter }}">
+        {# Miniatura do tablado com uma bolinha por dançarino #}
+        <div class="tablado-mini mb-4">
+          {% for pos in m.primeiro.posicoes.all %}
+            <span class="absolute h-2.5 w-2.5 -translate-x-1/2 -translate-y-1/2 rounded-full ring-2 ring-white {% if pos.pessoa.sexo == 'F' %}bg-pink-500{% else %}bg-sky-500{% endif %}"
+                  style="left: {{ pos.x|unlocalize }}%; top: {{ pos.y|unlocalize }}%"></span>
+          {% endfor %}
+        </div>
+        <div class="flex items-center gap-3">
+          <span class="grid h-12 w-12 shrink-0 place-items-center rounded-2xl bg-fuchsia-100 text-2xl ring-2 ring-fuchsia-200 transition group-hover:rotate-6 group-hover:scale-110">🎶</span>
+          <div class="min-w-0">
+            <h2 class="truncate font-display text-lg font-semibold">{{ m.descricao }}</h2>
+            <p class="text-sm font-semibold text-stone-500">🎬 {{ m.total_momentos }} momento{{ m.total_momentos|pluralize }} · {% with n=m.primeiro.posicoes.all|length %}{% if n %}{{ n }} no tablado{% else %}tablado vazio{% endif %}{% endwith %}</p>
+          </div>
+        </div>
+      </a>
+    {% empty %}
+      {% include "core/_vazio.html" with emoji="🪗" texto="Nenhuma música ainda. Crie a primeira e monte o tablado!" %}
+    {% endfor %}
+  </div>
+{% endblock %}

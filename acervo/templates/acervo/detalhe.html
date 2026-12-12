@@ -1,0 +1,76 @@
+{% extends "core/base.html" %}
+{% load ctg %}
+{% block titulo %}{{ pilcha.descricao }}{% endblock %}
+
+{% block conteudo %}
+  <a href="{% url 'acervo:lista' %}" class="surgir mb-4 inline-flex font-bold text-stone-500 hover:text-stone-800">← Pilchas</a>
+
+  <section class="surgir relative mb-6 overflow-hidden rounded-[2rem] bg-gradient-to-br from-rose-400 via-pink-400 to-fuchsia-400 p-6 text-white shadow-xl sm:p-8">
+    <div aria-hidden="true" class="flutuar absolute -right-4 -top-6 text-[8rem] opacity-25">👗</div>
+    <div class="relative flex flex-wrap items-start justify-between gap-4">
+      <div>
+        <h1 class="font-display text-3xl font-bold sm:text-4xl">{{ pilcha.descricao }}</h1>
+        <p class="mt-1 text-lg font-bold text-white/90">
+          {{ pilcha.tipo|default:"Sem tipo" }}{% if pilcha.tamanho %} · tamanho {{ pilcha.tamanho }}{% endif %}
+          {% if pilcha.estado_conservacao %} · estado {{ pilcha.get_estado_conservacao_display|lower }}{% endif %}
+        </p>
+        {% if pilcha.observacao %}<p class="mt-2 font-semibold text-white/90">📝 {{ pilcha.observacao }}</p>{% endif %}
+      </div>
+      <div class="flex gap-2">
+        <a href="{% url 'acervo:editar' pilcha.pk %}" class="rounded-2xl bg-white/25 px-3 py-2 font-bold transition hover:bg-white/40">✏️ Editar</a>
+        <a href="{% url 'acervo:excluir' pilcha.pk %}?voltar={% url 'acervo:detalhe' pilcha.pk %}" class="rounded-2xl bg-white/25 px-3 py-2 font-bold transition hover:bg-white/40">🗑️</a>
+      </div>
+    </div>
+  </section>
+
+  <div class="grid gap-5 lg:grid-cols-2">
+    <section class="surgir cartao" style="--i: 1">
+      {% if aberto %}
+        <h2 class="titulo-secao mb-3">🔁 Está com</h2>
+        <div class="flex items-center gap-3 rounded-2xl {% if aberto.is_atrasado %}bg-rose-50 ring-rose-200{% else %}bg-sky-50 ring-sky-200{% endif %} p-4 ring-2">
+          <span class="grid h-12 w-12 place-items-center rounded-2xl font-display font-bold ring-2 {{ aberto.pessoa.pk|avatar_cor }}">{{ aberto.pessoa.nome|iniciais }}</span>
+          <div class="flex-1">
+            <a href="{% url 'cadastro:detalhe' aberto.pessoa.pk %}" class="font-display text-lg font-semibold hover:text-emerald-600">{{ aberto.pessoa.nome }}</a>
+            <p class="text-sm font-semibold text-stone-500">
+              desde {{ aberto.data_emprestimo|date:"d/m/Y" }}
+              {% if aberto.data_devolucao_prevista %} · devolver até {{ aberto.data_devolucao_prevista|date:"d/m/Y" }}{% endif %}
+            </p>
+            {% if aberto.is_atrasado %}<span class="chip mt-1 bg-rose-100 text-rose-700 ring-rose-200">⏰ atrasada</span>{% endif %}
+          </div>
+        </div>
+        <form method="post" action="{% url 'acervo:devolver' aberto.pk %}" class="mt-4">{% csrf_token %}
+          <button class="btn-primario w-full">🎉 Devolveu hoje</button>
+        </form>
+      {% else %}
+        <h2 class="titulo-secao mb-3">✨ Disponível · emprestar</h2>
+        <form method="post" action="{% url 'acervo:emprestar' pilcha.pk %}" class="grid gap-3">
+          {% csrf_token %}
+          {{ form.pessoa }}
+          <div class="grid gap-3 sm:grid-cols-2">
+            <label class="text-sm font-extrabold text-stone-600">Emprestada em {{ form.data_emprestimo }}</label>
+            <label class="text-sm font-extrabold text-stone-600">Devolver até {{ form.data_devolucao_prevista }}</label>
+          </div>
+          {{ form.observacao }}
+          <button class="btn-primario">🔁 Emprestar</button>
+        </form>
+      {% endif %}
+    </section>
+
+    <section class="surgir cartao" style="--i: 2">
+      <h2 class="titulo-secao mb-3">🕓 Histórico de empréstimos</h2>
+      <ol class="space-y-2">
+        {% for e in emprestimos %}
+          <li class="flex items-center justify-between gap-2 rounded-2xl bg-stone-50 px-3 py-2 text-sm font-semibold">
+            <span>
+              <a href="{% url 'cadastro:detalhe' e.pessoa.pk %}" class="font-bold hover:text-emerald-600">{{ e.pessoa.nome }}</a>
+              <span class="text-stone-400">· {{ e.data_emprestimo|date:"d/m/y" }} → {% if e.data_devolucao %}{{ e.data_devolucao|date:"d/m/y" }}{% else %}agora{% endif %}</span>
+            </span>
+            <a href="{% url 'acervo:emprestimo_editar' e.pk %}" class="rounded-xl px-2 py-1 text-stone-400 hover:bg-white hover:text-stone-700" title="Editar">✏️</a>
+          </li>
+        {% empty %}
+          <li class="font-semibold text-stone-400">Nunca foi emprestada.</li>
+        {% endfor %}
+      </ol>
+    </section>
+  </div>
+{% endblock %}

@@ -1,0 +1,46 @@
+{% extends "core/pagina.html" %}
+{% block titulo_aba %}{{ titulo }}{% endblock %}
+{% block emoji %}{{ emoji }}{% endblock %}
+{% block titulo_pagina %}{{ titulo }}{% endblock %}
+{% block subtitulo %}{{ subtitulo }}{% endblock %}
+{% block acoes %}{% if voltar_url %}<a href="{{ voltar_url }}" class="btn-secundario">← Voltar</a>{% endif %}{% endblock %}
+
+{% block pagina %}
+  <form method="post" class="space-y-5">
+    {% csrf_token %}
+    {% if form.non_field_errors %}
+      <div class="surgir rounded-3xl bg-rose-50 p-4 font-bold text-rose-700 ring-2 ring-rose-200">
+        {% for erro in form.non_field_errors %}<p>⚠️ {{ erro }}</p>{% endfor %}
+      </div>
+    {% endif %}
+
+    <section class="cartao surgir" style="--i: 1">
+      <h2 class="titulo-secao mb-4">🙋 Quem deve</h2>
+      <div class="grid gap-4 sm:grid-cols-2">
+        {% include "core/_campo.html" with field=form.tipo %}
+        <div data-mostrar-quando="tipo=INTERNA" class="sm:col-span-2">{% include "core/_campo.html" with field=form.pessoa %}</div>
+        <div data-mostrar-quando="tipo=EXTERNA">{% include "core/_campo.html" with field=form.nome_devedor %}</div>
+        <div data-mostrar-quando="tipo=EXTERNA">{% include "core/_campo.html" with field=form.telefone_devedor %}</div>
+      </div>
+    </section>
+
+    <section class="cartao surgir" style="--i: 2">
+      <h2 class="titulo-secao mb-4">🧾 O que é</h2>
+      <div class="grid gap-4 sm:grid-cols-2">
+        {% include "core/_campo.html" with field=form.descricao %}
+        {% include "core/_campo.html" with field=form.valor_total %}
+        {% include "core/_campo.html" with field=form.data %}
+        {% if form.num_parcelas %}
+          {% include "core/_campo.html" with field=form.num_parcelas %}
+          {% include "core/_campo.html" with field=form.primeiro_vencimento %}
+        {% endif %}
+        {% include "core/_campo.html" with field=form.observacao %}
+      </div>
+    </section>
+
+    <div class="surgir flex flex-wrap gap-3" style="--i: 3">
+      <button type="submit" class="btn-primario">💾 Salvar</button>
+      {% if voltar_url %}<a href="{{ voltar_url }}" class="btn-secundario">Cancelar</a>{% endif %}
+    </div>
+  </form>
+{% endblock %}

@@ -1,0 +1,103 @@
+/* Animações do sistema. Tudo é desligado para quem pede menos movimento no sistema. */
+
+/* Elementos que entram na tela um depois do outro: use style="--i: N" para o atraso. */
+@keyframes surgir {
+  from { opacity: 0; transform: translateY(14px) scale(0.96); }
+  to { opacity: 1; transform: none; }
+}
+.surgir {
+  animation: surgir 0.5s cubic-bezier(0.2, 0.9, 0.3, 1.25) both;
+  animation-delay: calc(var(--i, 0) * 45ms);
+}
+
+/* Emoji que balança ao passar o mouse */
+@keyframes balancar {
+  0%, 100% { transform: rotate(0); }
+  25% { transform: rotate(-14deg) scale(1.1); }
+  75% { transform: rotate(14deg) scale(1.1); }
+}
+.emoji-balanca { display: inline-grid; }
+.group:hover .emoji-balanca,
+.emoji-balanca:hover { animation: balancar 0.5s ease-in-out; }
+
+/* Pulinho contínuo (item ativo, destaques) */
+@keyframes pulinho {
+  0%, 100% { transform: translateY(0); }
+  40% { transform: translateY(-5px); }
+  60% { transform: translateY(-2px); }
+}
+.pulinho { display: inline-block; animation: pulinho 1.8s ease-in-out infinite; }
+
+/* Flutuar devagar (ilustrações grandes) */
+@keyframes flutuar {
+  0%, 100% { transform: translateY(0) rotate(-2deg); }
+  50% { transform: translateY(-12px) rotate(3deg); }
+}
+.flutuar { display: inline-block; animation: flutuar 5s ease-in-out infinite; }
+
+/* Versão suave, para ícones dentro de caixas pequenas (não escapa da borda) */
+@keyframes flutuar-leve {
+  0%, 100% { transform: translateY(1px) rotate(-4deg); }
+  50% { transform: translateY(-3px) rotate(4deg); }
+}
+.flutuar-leve { display: block; line-height: 1; animation: flutuar-leve 4s ease-in-out infinite; }
+
+/* Barras de progresso que enchem ao aparecer */
+@keyframes encher { from { width: 0; } }
+.barra-encher { animation: encher 1.1s cubic-bezier(0.2, 0.8, 0.2, 1) both; }
+
+/* Manchas coloridas do fundo. Antes eram bolhas com blur(60px) animadas: custavam ~45% de CPU
+   com a página parada. Degradês radiais fixos dão o mesmo visual e são desenhados uma vez só. */
+.fundo-manchas {
+  background:
+    radial-gradient(28rem 28rem at 0% 0%, rgb(167 243 208 / 0.55), transparent 70%),
+    radial-gradient(32rem 32rem at 100% 40%, rgb(254 240 138 / 0.5), transparent 70%),
+    radial-gradient(30rem 30rem at 40% 105%, rgb(254 205 211 / 0.45), transparent 70%);
+}
+
+/* Avisos (toasts) */
+@keyframes toast-entra {
+  from { opacity: 0; transform: translateY(-16px) scale(0.9); }
+  to { opacity: 1; transform: none; }
+}
+@keyframes toast-sai {
+  to { opacity: 0; transform: translateX(30px) scale(0.95); }
+}
+.toast {
+  border-radius: 1.25rem;
+  padding: 0.85rem 1.1rem;
+  font-weight: 700;
+  box-shadow: 0 12px 30px -10px rgb(0 0 0 / 0.25);
+  animation: toast-entra 0.45s cubic-bezier(0.2, 0.9, 0.3, 1.3) both;
+}
+.toast-sucesso { background: #ecfdf5; color: #047857; outline: 2px solid #a7f3d0; }
+.toast-erro { background: #fff1f2; color: #be123c; outline: 2px solid #fecdd3; }
+.toast.saindo { animation: toast-sai 0.35s ease-in both; }
+
+/* Gaveta do menu no celular */
+@keyframes gaveta-sobe { from { transform: translateY(100%); } }
+.gaveta { animation: gaveta-sobe 0.35s cubic-bezier(0.2, 0.9, 0.3, 1.1) both; }
+
+/* Linha que acabou de mudar (HTMX) dá um brilho */
+@keyframes brilho {
+  0% { box-shadow: 0 0 0 0 rgb(16 185 129 / 0.55); }
+  100% { box-shadow: 0 0 0 14px rgb(16 185 129 / 0); }
+}
+.brilhar { animation: brilho 0.8s ease-out; }
+
+/* Indicador de carregamento do HTMX */
+.htmx-indicator { opacity: 0; transition: opacity 0.2s; }
+.htmx-request .htmx-indicator, .htmx-request.htmx-indicator { opacity: 1; }
+
+/* Transição suave entre páginas (navegadores com View Transitions) */
+::view-transition-old(root) { animation: 0.18s ease-in both fade-out; }
+::view-transition-new(root) { animation: 0.28s ease-out both fade-in; }
+@keyframes fade-out { to { opacity: 0; transform: translateY(-6px); } }
+@keyframes fade-in { from { opacity: 0; transform: translateY(8px); } }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation: none !important;
+    transition: none !important;
+  }
+}

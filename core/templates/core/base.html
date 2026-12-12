@@ -1,0 +1,125 @@
+{% load static %}<!doctype html>
+<html lang="pt-br">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#10b981">
+  <title>{% block titulo %}CTG{% endblock %} · CTG</title>
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🐎</text></svg>">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Nunito:wght@400;600;700;800&display=swap" rel="stylesheet">
+  <script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4"></script>
+  <style type="text/tailwindcss">
+    @theme {
+      --font-sans: "Nunito", ui-sans-serif, system-ui, sans-serif;
+      --font-display: "Fredoka", "Nunito", ui-sans-serif, sans-serif;
+    }
+    @layer components {
+      .campo {
+        @apply w-full rounded-2xl border-2 border-stone-200 bg-white px-4 py-2.5 text-stone-800 shadow-sm transition
+          placeholder:text-stone-400 focus:border-emerald-400 focus:outline-none focus:ring-4 focus:ring-emerald-100;
+      }
+      .campo-check { @apply h-5 w-5 cursor-pointer rounded-md accent-emerald-500; }
+      .opcao-chip {
+        @apply inline-flex items-center gap-1 rounded-full bg-stone-100 px-3.5 py-2 text-sm font-bold text-stone-600
+          ring-2 ring-transparent transition hover:bg-stone-200 active:scale-95
+          peer-checked:bg-emerald-500 peer-checked:text-white peer-checked:shadow-md peer-checked:shadow-emerald-500/30
+          peer-focus-visible:ring-emerald-300;
+      }
+      .btn-primario, .btn-secundario, .btn-perigo, .btn-amarelo {
+        @apply inline-flex cursor-pointer items-center justify-center gap-2 rounded-2xl px-4 py-2.5 font-display font-semibold
+          transition duration-150 select-none hover:-translate-y-0.5 active:scale-95 disabled:opacity-50;
+      }
+      .btn-primario { @apply bg-emerald-500 text-white shadow-lg shadow-emerald-500/30 hover:bg-emerald-600; }
+      .btn-secundario { @apply bg-white text-stone-700 ring-2 ring-stone-200 hover:ring-stone-300; }
+      .btn-perigo { @apply bg-rose-500 text-white shadow-lg shadow-rose-500/30 hover:bg-rose-600; }
+      .btn-amarelo { @apply bg-yellow-400 text-yellow-950 shadow-lg shadow-yellow-400/40 hover:bg-yellow-300; }
+      .btn-mini { @apply rounded-xl px-3 py-1.5 text-sm; }
+      .cartao { @apply rounded-3xl bg-white p-5 shadow-sm ring-1 ring-stone-900/5; }
+      .chip { @apply inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-xs font-bold ring-1; }
+      .titulo-secao { @apply font-display text-lg font-semibold text-stone-700; }
+      .link { @apply font-semibold text-emerald-600 underline decoration-emerald-200 decoration-2 underline-offset-4 hover:decoration-emerald-500; }
+    }
+  </style>
+  <link rel="stylesheet" href="{% static 'css/animacoes.css' %}">
+  <link rel="stylesheet" href="{% static 'coreografias/tablado.css' %}">
+  <script src="https://cdn.jsdelivr.net/npm/htmx.org@2.0.4/dist/htmx.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.9.3/dist/confetti.browser.min.js"></script>
+  <script src="{% static 'js/app.js' %}" defer></script>
+  <script src="{% static 'coreografias/tablado.js' %}" defer></script>
+</head>
+<body class="min-h-screen bg-amber-50/60 font-sans text-stone-800 antialiased"
+      hx-boost="true" hx-headers='{"X-CSRFToken": "{{ csrf_token }}"}'>
+
+  {# Manchas coloridas de fundo: degradês fixos, desenhados uma vez só (sem blur animado, que pesa) #}
+  <div aria-hidden="true" class="fundo-manchas pointer-events-none fixed inset-0 -z-10"></div>
+
+  {# Menu lateral (computador) #}
+  <aside class="fixed inset-y-0 left-0 z-30 hidden w-64 flex-col gap-1 border-r border-stone-900/5 bg-white/75 p-4 lg:flex">
+    <a href="{% url 'core:painel' %}" class="group mb-4 flex items-center gap-3 rounded-3xl p-2">
+      <span class="grid h-12 w-12 place-items-center rounded-2xl bg-gradient-to-br from-emerald-400 via-yellow-300 to-rose-400 text-2xl shadow-lg transition group-hover:rotate-6 group-hover:scale-110">🐎</span>
+      <span>
+        <span class="block font-display text-2xl font-bold leading-none">CTG</span>
+        <span class="text-xs font-semibold text-stone-500">Tradição e alegria</span>
+      </span>
+    </a>
+    {% for item in navegacao %}
+      <a href="{{ item.href }}"
+         class="item-menu group flex items-center gap-3 rounded-2xl px-3 py-2.5 font-display font-medium transition
+                {% if item.ativo %}bg-white text-stone-900 shadow-md ring-2 {{ item.classes_cor }}{% else %}text-stone-600 hover:translate-x-1 hover:bg-white/80{% endif %}">
+        <span class="grid h-9 w-9 place-items-center rounded-xl text-xl ring-1 {{ item.classes_cor }} emoji-balanca">{{ item.emoji }}</span>
+        {{ item.nome }}
+      </a>
+    {% endfor %}
+    <div class="mt-auto rounded-2xl bg-gradient-to-br from-emerald-50 to-yellow-50 p-3 text-xs font-semibold text-stone-500 ring-1 ring-emerald-100">
+      🧉 Bom ensaio, tchê!
+    </div>
+  </aside>
+
+  {# Topo (celular) #}
+  <header class="sticky top-0 z-30 flex items-center justify-between border-b border-stone-900/5 bg-white/95 px-4 py-3  lg:hidden">
+    <a href="{% url 'core:painel' %}" class="flex items-center gap-2">
+      <span class="grid h-10 w-10 place-items-center rounded-2xl bg-gradient-to-br from-emerald-400 via-yellow-300 to-rose-400 text-xl shadow">🐎</span>
+      <span class="font-display text-xl font-bold">CTG</span>
+    </a>
+    <button type="button" data-abrir-menu class="btn-secundario btn-mini">☰ Menu</button>
+  </header>
+
+  {# Gaveta de menu (celular) #}
+  <div data-menu-gaveta class="fixed inset-0 z-50 hidden lg:hidden">
+    <div data-fechar-menu class="absolute inset-0 bg-stone-900/30 backdrop-blur-sm"></div>
+    <nav class="gaveta absolute bottom-0 left-0 right-0 grid grid-cols-3 gap-3 rounded-t-[2rem] bg-white p-5 pb-8 shadow-2xl">
+      {% for item in navegacao %}
+        <a href="{{ item.href }}" data-fechar-menu
+           class="surgir flex flex-col items-center gap-1 rounded-2xl p-3 text-center font-display text-sm font-medium ring-1 {{ item.classes_cor }}"
+           style="--i: {{ forloop.counter }}">
+          <span class="text-3xl">{{ item.emoji }}</span>{{ item.nome }}
+        </a>
+      {% endfor %}
+    </nav>
+  </div>
+
+  <main class="mx-auto {% block largura %}max-w-6xl{% endblock %} px-4 pb-28 pt-6 lg:pl-72 lg:pr-10 lg:pt-10">
+    {% block conteudo %}{% endblock %}
+  </main>
+
+  {# Barra inferior (celular) #}
+  <nav class="fixed inset-x-3 bottom-3 z-30 grid grid-cols-4 gap-1 rounded-3xl bg-white/95 p-2 shadow-xl ring-1 ring-stone-900/5  lg:hidden">
+    {% for item in navegacao|slice:":4" %}
+      <a href="{{ item.href }}" class="flex flex-col items-center rounded-2xl py-1.5 text-[11px] font-bold transition {% if item.ativo %}{{ item.classes_cor }} ring-1{% else %}text-stone-500{% endif %}">
+        <span class="text-xl {% if item.ativo %}pulinho{% endif %}">{{ item.emoji }}</span>{{ item.nome }}
+      </a>
+    {% endfor %}
+  </nav>
+
+  {# Avisos #}
+  <div id="avisos" class="fixed right-4 top-4 z-[60] flex w-[min(92vw,22rem)] flex-col gap-2">
+    {% for message in messages %}
+      <div class="toast {% if message.tags == 'error' %}toast-erro{% else %}toast-sucesso{% endif %}" role="status">
+        {{ message }}
+      </div>
+    {% endfor %}
+  </div>
+</body>
+</html>

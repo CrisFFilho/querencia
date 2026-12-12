@@ -1,0 +1,25 @@
+{% load ctg l10n %}
+<div id="resumo" {% if oob %}hx-swap-oob="true"{% endif %} class="grid grid-cols-3 gap-2 sm:gap-3">
+  <div class="rounded-2xl bg-white/20 p-2.5 sm:rounded-3xl sm:p-4">
+    <p class="text-[10px] font-extrabold uppercase tracking-wide text-white/80 sm:text-xs">💰 Recebido</p>
+    <p class="font-display text-base font-bold sm:text-3xl" data-contar="{{ resumo.recebido|unlocalize }}" data-moeda="1">{{ resumo.recebido|brl }}</p>
+  </div>
+  <div class="rounded-2xl bg-white/20 p-2.5 sm:rounded-3xl sm:p-4">
+    <p class="text-[10px] font-extrabold uppercase tracking-wide text-white/80 sm:text-xs">⏳ Em aberto</p>
+    <p class="font-display text-base font-bold sm:text-3xl" data-contar="{{ resumo.aberto|unlocalize }}" data-moeda="1">{{ resumo.aberto|brl }}</p>
+  </div>
+  <div class="rounded-2xl bg-white/20 p-2.5 sm:rounded-3xl sm:p-4">
+    <p class="text-[10px] font-extrabold uppercase tracking-wide text-white/80 sm:text-xs">🎯 Previsto</p>
+    <p class="font-display text-base font-bold sm:text-3xl">{{ resumo.total|brl }}</p>
+  </div>
+  <div class="col-span-3">
+    <div class="h-4 overflow-hidden rounded-full bg-white/30">
+      <div class="barra-encher h-full rounded-full bg-white shadow transition-all duration-700" style="width: {{ resumo.pagas|porcentagem:resumo.qtd }}%"></div>
+    </div>
+    <p class="mt-1.5 text-sm font-extrabold text-white/90">
+      {{ resumo.pagas }} de {{ resumo.qtd }} pagaram ({{ resumo.pagas|porcentagem:resumo.qtd }}%)
+      {% if resumo.vencidas %} · ⏰ {{ resumo.vencidas }} vencida{{ resumo.vencidas|pluralize }}{% endif %}
+      {% if resumo.qtd and resumo.pagas == resumo.qtd %} · 🏆 Mês quitado!{% endif %}
+    </p>
+  </div>
+</div>

@@ -1,0 +1,40 @@
+{% extends "core/pagina.html" %}
+{% load ctg %}
+{% block titulo_aba %}Pilchas{% endblock %}
+{% block emoji %}👗{% endblock %}
+{% block titulo_pagina %}Acervo de pilchas{% endblock %}
+{% block subtitulo %}{{ total }} peça{{ total|pluralize }} · {{ total_emprestadas }} emprestada{{ total_emprestadas|pluralize }}{% endblock %}
+{% block acoes %}<a href="{% url 'acervo:criar' %}" class="btn-primario">➕ Nova pilcha</a>{% endblock %}
+
+{% block pagina %}
+  <form method="get" class="surgir cartao mb-6 space-y-3" style="--i: 1"
+        hx-get="{% url 'acervo:lista' %}" hx-target="#resultado" hx-select="#resultado" hx-swap="outerHTML" hx-push-url="true"
+        hx-trigger="input changed delay:300ms from:input[name=q], change">
+    <input type="search" name="q" value="{{ q }}" placeholder="🔎 Buscar por descrição, tipo ou tamanho…" class="campo" autocomplete="off">
+    <div class="flex flex-wrap gap-2">
+      <label class="cursor-pointer"><input type="radio" name="situacao" value="todas" class="peer sr-only" {% if situacao == 'todas' %}checked{% endif %}><span class="opcao-chip">🌈 Todas</span></label>
+      <label class="cursor-pointer"><input type="radio" name="situacao" value="disponiveis" class="peer sr-only" {% if situacao == 'disponiveis' %}checked{% endif %}><span class="opcao-chip">✨ Disponíveis</span></label>
+      <label class="cursor-pointer"><input type="radio" name="situacao" value="emprestadas" class="peer sr-only" {% if situacao == 'emprestadas' %}checked{% endif %}><span class="opcao-chip">🔁 Emprestadas</span></label>
+      <label class="cursor-pointer"><input type="radio" name="situacao" value="atrasadas" class="peer sr-only" {% if situacao == 'atrasadas' %}checked{% endif %}><span class="opcao-chip">⏰ Atrasadas</span></label>
+    </div>
+  </form>
+
+  <div id="resultado" class="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
+    {% for p in pilchas %}
+      <a href="{% url 'acervo:detalhe' p.pk %}" class="surgir group cartao flex gap-4 transition hover:-translate-y-1 hover:shadow-xl" style="--i: {{ forloop.counter|add:1 }}">
+        <span class="grid h-14 w-14 shrink-0 place-items-center rounded-2xl bg-rose-100 text-3xl ring-2 ring-rose-200 transition group-hover:rotate-6 group-hover:scale-110">👗</span>
+        <div class="min-w-0 flex-1">
+          <h2 class="truncate font-display text-lg font-semibold">{{ p.descricao }}</h2>
+          <p class="text-sm font-semibold text-stone-500">{{ p.tipo|default:"—" }}{% if p.tamanho %} · tam. {{ p.tamanho }}{% endif %}</p>
+          {% if p.aberto %}
+            <span class="chip mt-1 {% if p.atrasada %}bg-rose-100 text-rose-700 ring-rose-200{% else %}bg-sky-100 text-sky-700 ring-sky-200{% endif %}">{% if p.atrasada %}⏰{% else %}🔁{% endif %} com {{ p.aberto.pessoa.nome }}</span>
+          {% else %}
+            <span class="chip mt-1 bg-emerald-100 text-emerald-700 ring-emerald-200">✨ disponível</span>
+          {% endif %}
+        </div>
+      </a>
+    {% empty %}
+      {% include "core/_vazio.html" with emoji="🧵" texto="Nenhuma pilcha por aqui." %}
+    {% endfor %}
+  </div>
+{% endblock %}

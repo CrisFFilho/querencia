@@ -1,0 +1,8 @@
+{% load ctg l10n %}
+{# Um dançarino. Variáveis: p (pessoa com ids_invernadas) e, se estiver no tablado, posicao. #}
+<div data-ficha data-pessoa="{{ p.pk }}" data-nome="{{ p.nome }}" data-sexo="{{ p.sexo }}" data-invernadas="{{ p.ids_invernadas }}"
+     class="ficha" title="{{ p.nome }} · arraste para mover"
+     {% if posicao %}style="left: {{ posicao.x|unlocalize }}%; top: {{ posicao.y|unlocalize }}%"{% endif %}>
+  <span class="ficha-bola {% if p.sexo == 'F' %}prenda{% else %}peao{% endif %}">{{ p.nome|iniciais }}</span>
+  <span class="ficha-nome">{{ p.nome|nome_curto }}</span>
+</div>

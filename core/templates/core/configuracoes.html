@@ -1,0 +1,94 @@
+{% extends "core/pagina.html" %}
+{% load ctg l10n %}
+{% block titulo_aba %}Configurações{% endblock %}
+{% block emoji %}⚙️{% endblock %}
+{% block titulo_pagina %}Configurações{% endblock %}
+{% block subtitulo %}Valores, regras, invernadas e funções{% endblock %}
+
+{% block pagina %}
+  <div class="grid gap-5 lg:grid-cols-2">
+    {# Valores por invernada #}
+    <section class="surgir cartao lg:col-span-2" style="--i: 1">
+      <h2 class="titulo-secao">💰 Valor da mensalidade por invernada</h2>
+      <p class="mb-4 text-sm font-semibold text-stone-500">
+        O <strong>acréscimo como extra</strong> é o que a pessoa paga a mais por dançar nesta invernada sem ser a principal dela.
+        Os valores salvam sozinhos quando você sai do campo. Mudar aqui não altera meses já gerados.
+      </p>
+      <div class="grid gap-3 md:grid-cols-2">
+        {% for linha in linhas_valor %}
+          <form hx-post="{% url 'core:valor_salvar' linha.invernada.pk %}" hx-trigger="change" hx-swap="none"
+                class="surgir flex flex-wrap items-center gap-3 rounded-3xl p-3 ring-2 {{ linha.invernada|inv_cor }}" style="--i: {{ forloop.counter|add:1 }}">
+            <span class="text-3xl">{{ linha.invernada|inv_emoji }}</span>
+            <span class="min-w-28 flex-1 font-display text-lg font-semibold">{{ linha.invernada }}</span>
+            <label class="text-xs font-extrabold uppercase">Valor
+              <input type="number" name="valor" step="0.01" min="0" required value="{{ linha.valor.valor|unlocalize|default:'' }}" placeholder="0,00" class="campo mt-1 !w-28 !py-1.5">
+            </label>
+            <label class="text-xs font-extrabold uppercase">Acréscimo
+              <input type="number" name="acrescimo_como_extra" step="0.01" min="0" value="{{ linha.valor.acrescimo_como_extra|unlocalize|default:'0' }}" class="campo mt-1 !w-28 !py-1.5">
+            </label>
+          </form>
+        {% endfor %}
+      </div>
+    </section>
+
+    {# Regras #}
+    <section class="surgir cartao lg:col-span-2" style="--i: 2">
+      <h2 class="titulo-secao mb-4">📏 Regras da mensalidade</h2>
+      <form method="post" action="{% url 'core:config_salvar' %}" class="space-y-4">
+        {% csrf_token %}
+        <div class="grid gap-4 sm:grid-cols-2">
+          {% include "core/_campo.html" with field=form_config.dia_limite %}
+          {% include "core/_campo.html" with field=form_config.regra_multiplas_invernadas %}
+        </div>
+        <p class="rounded-2xl bg-stone-50 p-3 text-sm font-semibold text-stone-500">
+          💡 Exemplo: na regra <strong>principal</strong>, quem é da Juvenil e também dança na Adulta paga o valor da Juvenil
+          + o acréscimo da Adulta. Na <strong>soma</strong>, paga as duas inteiras, sem acréscimo.
+        </p>
+        <button class="btn-primario">💾 Salvar regras</button>
+      </form>
+    </section>
+
+    {# Invernadas #}
+    <section class="surgir cartao" style="--i: 3">
+      <div class="mb-3 flex items-center justify-between">
+        <h2 class="titulo-secao">💃 Invernadas</h2>
+        <a href="{% url 'core:invernada_criar' %}" class="btn-secundario btn-mini">➕ Nova</a>
+      </div>
+      <ul class="space-y-2">
+        {% for inv in invernadas %}
+          <li class="flex items-center justify-between gap-2 rounded-2xl bg-stone-50 px-3 py-2 font-semibold">
+            <span>{{ inv|inv_emoji }} {{ inv }} <span class="text-stone-400">· {{ inv.total }}</span></span>
+            <span class="flex gap-1">
+              <a href="{% url 'core:invernada_editar' inv.pk %}" class="rounded-xl px-2 py-1 text-stone-400 hover:bg-white hover:text-stone-700">✏️</a>
+              <a href="{% url 'core:invernada_excluir' inv.pk %}" class="rounded-xl px-2 py-1 text-stone-400 hover:bg-white hover:text-rose-500">🗑️</a>
+            </span>
+          </li>
+        {% endfor %}
+      </ul>
+    </section>
+
+    {# Funções #}
+    <section class="surgir cartao" style="--i: 4">
+      <div class="mb-3 flex items-center justify-between">
+        <h2 class="titulo-secao">🎭 Funções</h2>
+        <a href="{% url 'core:funcao_criar' %}" class="btn-secundario btn-mini">➕ Nova</a>
+      </div>
+      <div class="flex flex-wrap gap-2">
+        {% for f in funcoes %}
+          <span class="group inline-flex items-center gap-1 rounded-full bg-violet-50 py-1 pl-3 pr-1 text-sm font-bold text-violet-700 ring-1 ring-violet-200">
+            {{ f.descricao }} <span class="text-violet-400">{{ f.total }}</span>
+            <a href="{% url 'core:funcao_editar' f.pk %}" class="rounded-full px-1.5 opacity-50 transition hover:bg-white hover:opacity-100">✏️</a>
+            <a href="{% url 'core:funcao_excluir' f.pk %}" class="rounded-full px-1.5 opacity-50 transition hover:bg-white hover:opacity-100">✕</a>
+          </span>
+        {% endfor %}
+      </div>
+    </section>
+
+    <section class="surgir rounded-3xl border-2 border-dashed border-stone-200 p-5 lg:col-span-2" style="--i: 5">
+      <p class="font-semibold text-stone-500">
+        🛠️ <a href="/admin/" class="link" hx-boost="false">Área técnica</a>: o admin do Django, para consultar o histórico completo de qualquer tabela.
+        Pede usuário (crie com <code class="rounded bg-stone-100 px-1">createsuperuser</code>, veja o README).
+      </p>
+    </section>
+  </div>
+{% endblock %}

@@ -1,0 +1,26 @@
+{% extends "core/pagina.html" %}
+{% block titulo_aba %}Eventos{% endblock %}
+{% block emoji %}🎉{% endblock %}
+{% block titulo_pagina %}Eventos{% endblock %}
+{% block subtitulo %}Rodeios, ENART, FECARS, apresentações e bailes{% endblock %}
+{% block acoes %}<a href="{% url 'eventos:criar' %}" class="btn-primario">➕ Novo evento</a>{% endblock %}
+
+{% block pagina %}
+  <h2 class="titulo-secao surgir mb-3">🔜 Próximos</h2>
+  <div class="mb-8 grid gap-4 sm:grid-cols-2">
+    {% for e in proximos %}
+      {% include "eventos/_cartao.html" with indice=forloop.counter %}
+    {% empty %}
+      {% include "core/_vazio.html" with emoji="🗓️" texto="Nenhum evento marcado. Que tal planejar o próximo?" %}
+    {% endfor %}
+  </div>
+
+  {% if passados %}
+    <h2 class="titulo-secao surgir mb-3">📸 Já aconteceram</h2>
+    <div class="grid gap-4 sm:grid-cols-2">
+      {% for e in passados %}
+        {% include "eventos/_cartao.html" with indice=forloop.counter passado=True %}
+      {% endfor %}
+    </div>
+  {% endif %}
+{% endblock %}

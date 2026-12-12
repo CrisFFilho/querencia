@@ -1,0 +1,89 @@
+{% extends "core/pagina.html" %}
+{% load ctg %}
+{% block titulo_aba %}Mensalidades{% endblock %}
+{% block emoji %}💰{% endblock %}
+{% block titulo_pagina %}Mensalidades{% endblock %}
+{% block subtitulo %}Quem já pagou e quem falta pagar{% endblock %}
+{% block acoes %}
+  <form method="post" action="{% url 'mensalidades:gerar' %}">{% csrf_token %}
+    <button class="btn-secundario" title="Gera os meses que faltam até o atual">⚡ Gerar pendentes</button>
+  </form>
+{% endblock %}
+
+{% block pagina %}
+  {% for aviso in pendencias %}
+    <div class="surgir mb-3 rounded-3xl bg-orange-50 p-4 font-bold text-orange-800 ring-2 ring-orange-200" style="--i: {{ forloop.counter }}">⚠️ {{ aviso }}</div>
+  {% endfor %}
+
+  {% if not mensalidade %}
+    <div class="surgir cartao py-14 text-center">
+      <div class="flutuar text-7xl">🐷</div>
+      <p class="mt-3 font-display text-2xl font-semibold">Nenhuma mensalidade gerada ainda</p>
+      <p class="mx-auto max-w-md font-semibold text-stone-500">
+        A rotina gera sozinha todo mês. Antes, confira os valores de cada invernada em
+        <a href="{% url 'core:configuracoes' %}" class="link">Configurações</a>.
+      </p>
+      <form method="post" action="{% url 'mensalidades:gerar' %}" class="mt-5">{% csrf_token %}
+        <button class="btn-primario">⚡ Gerar a mensalidade deste mês</button>
+      </form>
+    </div>
+  {% else %}
+    {# Cabeçalho do mês #}
+    <section class="surgir mb-6 overflow-hidden rounded-[2rem] bg-gradient-to-br from-yellow-400 via-amber-400 to-orange-400 p-5 text-white shadow-xl sm:p-7" style="--i: 1">
+      <div class="mb-5 flex flex-wrap items-center justify-between gap-3">
+        <div class="flex items-center gap-2">
+          {% if anterior %}<a href="{% url 'mensalidades:mes' anterior.competencia.year anterior.competencia.month %}" class="grid h-10 w-10 place-items-center rounded-2xl bg-white/25 text-xl font-bold transition hover:scale-110 hover:bg-white/40" title="Mês anterior">‹</a>{% endif %}
+          <div>
+            <h2 class="font-display text-3xl font-bold capitalize">{{ mensalidade.competencia|date:"F Y" }}</h2>
+            <p class="font-bold text-white/90">Pagar até {{ mensalidade.data_limite|date:"d/m/Y" }}{% if resumo.is_vencida %} · já venceu{% endif %}</p>
+          </div>
+          {% if proxima %}<a href="{% url 'mensalidades:mes' proxima.competencia.year proxima.competencia.month %}" class="grid h-10 w-10 place-items-center rounded-2xl bg-white/25 text-xl font-bold transition hover:scale-110 hover:bg-white/40" title="Próximo mês">›</a>{% endif %}
+        </div>
+        <div class="flex gap-2">
+          <a href="{% url 'mensalidades:editar' mensalidade.pk %}" class="rounded-2xl bg-white/25 px-3 py-2 font-bold transition hover:bg-white/40">✏️ Editar mês</a>
+          <a href="{% url 'mensalidades:excluir' mensalidade.pk %}" class="rounded-2xl bg-white/25 px-3 py-2 font-bold transition hover:bg-white/40">🗑️</a>
+        </div>
+      </div>
+      {% include "mensalidades/_resumo.html" %}
+      {% if mensalidade.observacao %}<p class="mt-4 rounded-2xl bg-white/20 p-3 font-semibold">📝 {{ mensalidade.observacao }}</p>{% endif %}
+    </section>
+
+    {% if faltando %}
+      <div class="surgir mb-5 flex flex-wrap items-center justify-between gap-3 rounded-3xl bg-sky-50 p-4 ring-2 ring-sky-200" style="--i: 2">
+        <p class="font-bold text-sky-900">💃 {{ faltando }} dançarino{{ faltando|pluralize }} ativo{{ faltando|pluralize }} ainda não {{ faltando|pluralize:"está,estão" }} neste mês.</p>
+        <form method="post" action="{% url 'mensalidades:incluir_todos' mensalidade.pk %}">{% csrf_token %}
+          <button class="btn-primario btn-mini">➕ Incluir dançarinos que faltam</button>
+        </form>
+      </div>
+    {% endif %}
+
+    {# Filtros #}
+    <form method="get" class="surgir mb-4 flex flex-wrap items-center gap-2" style="--i: 2"
+          hx-get="{{ request.path }}" hx-target="#linhas" hx-select="#linhas" hx-swap="outerHTML" hx-push-url="true"
+          hx-trigger="input changed delay:300ms from:input[name=q], change">
+      <label class="cursor-pointer"><input type="radio" name="status" value="todas" class="peer sr-only" {% if status == 'todas' %}checked{% endif %}><span class="opcao-chip">🌈 Todas</span></label>
+      <label class="cursor-pointer"><input type="radio" name="status" value="abertas" class="peer sr-only" {% if status == 'abertas' %}checked{% endif %}><span class="opcao-chip">⏳ Em aberto</span></label>
+      <label class="cursor-pointer"><input type="radio" name="status" value="pagas" class="peer sr-only" {% if status == 'pagas' %}checked{% endif %}><span class="opcao-chip">✅ Pagas</span></label>
+      <input type="search" name="q" value="{{ q }}" placeholder="🔎 Buscar nome…" class="campo !w-auto flex-1 !py-2" autocomplete="off">
+    </form>
+
+    <ul id="linhas" class="space-y-3">
+      {% for linha in linhas %}
+        {% include "mensalidades/_linha.html" with indice=forloop.counter|add:2 %}
+      {% empty %}
+        {% include "core/_vazio.html" with emoji="🔍" texto="Ninguém nesse filtro." %}
+      {% endfor %}
+    </ul>
+
+    {# Incluir pessoa #}
+    <details class="surgir cartao mt-6">
+      <summary class="cursor-pointer list-none font-display text-lg font-semibold text-emerald-600">➕ Incluir alguém neste mês</summary>
+      <p class="mt-1 text-sm font-semibold text-stone-500">Para quem entrou depois que o mês foi gerado. O valor é calculado pelas regras.</p>
+      <form method="post" action="{% url 'mensalidades:incluir' mensalidade.pk %}" class="mt-3 flex flex-wrap gap-2">
+        {% csrf_token %}
+        <div class="min-w-60 flex-1">{{ form_incluir.pessoa }}</div>
+        <button class="btn-primario">Incluir</button>
+      </form>
+    </details>
+  {% endif %}
+{% endblock %}

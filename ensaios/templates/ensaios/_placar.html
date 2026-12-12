@@ -1,0 +1,21 @@
+{% load ctg %}
+<div id="placar" {% if oob %}hx-swap-oob="true"{% endif %} class="mb-5">
+  <div class="grid grid-cols-3 gap-3">
+    <div class="rounded-3xl bg-emerald-100 p-4 text-center ring-2 ring-emerald-200">
+      <div class="font-display text-3xl font-bold text-emerald-700">{{ placar.presentes }}</div>
+      <div class="text-xs font-extrabold uppercase tracking-wide text-emerald-600">✅ vieram</div>
+    </div>
+    <div class="rounded-3xl bg-rose-100 p-4 text-center ring-2 ring-rose-200">
+      <div class="font-display text-3xl font-bold text-rose-700">{{ placar.faltas }}</div>
+      <div class="text-xs font-extrabold uppercase tracking-wide text-rose-600">😢 faltaram</div>
+    </div>
+    <div class="rounded-3xl bg-sky-100 p-4 text-center ring-2 ring-sky-200">
+      <div class="font-display text-3xl font-bold text-sky-700">{{ placar.avisaram }}</div>
+      <div class="text-xs font-extrabold uppercase tracking-wide text-sky-600">📣 avisaram</div>
+    </div>
+  </div>
+  <div class="mt-3 h-3 overflow-hidden rounded-full bg-stone-200">
+    <div class="h-full rounded-full bg-gradient-to-r from-emerald-400 to-lime-400 transition-all duration-700" style="width: {% widthratio placar.presentes placar.total|default:1 100 %}%"></div>
+  </div>
+  <p class="mt-1 text-right text-xs font-bold text-stone-500">{% widthratio placar.presentes placar.total|default:1 100 %}% de presença</p>
+</div>

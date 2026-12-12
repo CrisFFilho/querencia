@@ -1,0 +1,7 @@
+.git
+.venv
+__pycache__
+media
+staticfiles
+.pytest_cache
+.ruff_cache

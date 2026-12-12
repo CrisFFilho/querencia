@@ -1,0 +1,154 @@
+from datetime import timedelta
+
+from django.contrib import messages
+from django.db.models import Count, Prefetch, Q
+from django.shortcuts import get_object_or_404, redirect, render
+from django.urls import reverse, reverse_lazy
+from django.utils import timezone
+from django.views.decorators.http import require_POST
+
+from core.views_genericas import CriarView, EditarView, ExcluirView
+
+from .forms import PessoaForm, ResponsavelForm
+from .models import Funcao, Invernada, Pessoa, PessoaInvernada, PessoaResponsavel
+
+
+def lista(request):
+    q = request.GET.get("q", "").strip()
+    invernada_id = request.GET.get("invernada", "")
+    funcao_id = request.GET.get("funcao", "")
+    status = request.GET.get("status", "ativos")
+
+    pessoas = Pessoa.objects.prefetch_related(
+        "funcoes",
+        Prefetch(
+            "pessoas_invernada",
+            queryset=PessoaInvernada.objects.select_related("invernada").order_by(
+                "-is_principal", "invernada_id"
+            ),
+        ),
+    )
+    if q:
+        digitos = "".join(c for c in q if c.isdigit())
+        filtro = Q(nome__icontains=q)
+        if digitos:
+            filtro |= Q(cpf__contains=digitos)
+        pessoas = pessoas.filter(filtro)
+    if status == "ativos":
+        pessoas = pessoas.filter(is_ativo=True)
+    elif status == "inativos":
+        pessoas = pessoas.filter(is_ativo=False)
+    if invernada_id.isdigit():
+        pessoas = pessoas.filter(invernadas__id=invernada_id)
+    if funcao_id.isdigit():
+        pessoas = pessoas.filter(funcoes__id=funcao_id)
+
+    contexto = {
+        "pessoas": pessoas.distinct(),
+        "invernadas": Invernada.objects.annotate(
+            total=Count("pessoas", filter=Q(pessoas__is_ativo=True))
+        ),
+        "funcoes": Funcao.objects.all(),
+        "q": q,
+        "invernada_id": invernada_id,
+        "funcao_id": funcao_id,
+        "status": status,
+        "total_ativos": Pessoa.objects.filter(is_ativo=True).count(),
+    }
+    return render(request, "cadastro/lista.html", contexto)
+
+
+def _historico(pessoa, limite=8):
+    """Últimas alterações do cadastro, legíveis (vêm do simple history)."""
+    tipos = {"+": ("✨", "Cadastro criado"), "~": ("✏️", "Alterado"), "-": ("🗑️", "Excluído")}
+    nomes = {f.name: f.verbose_name for f in Pessoa._meta.fields}
+    itens = []
+    registros = list(pessoa.history.all()[:limite])
+    for registro in registros:
+        emoji, texto = tipos.get(registro.history_type, ("•", "Alteração"))
+        campos = []
+        anterior = registro.prev_record
+        if registro.history_type == "~" and anterior is not None:
+            campos = [nomes.get(c, c) for c in registro.diff_against(anterior).changed_fields]
+        itens.append(
+            {"data": registro.history_date, "emoji": emoji, "texto": texto, "campos": campos}
+        )
+    return itens
+
+
+def detalhe(request, pk):
+    pessoa = get_object_or_404(Pessoa, pk=pk)
+    hoje = timezone.localdate()
+    faltas = pessoa.faltas.select_related("ensaio__invernada").order_by("-ensaio__data")
+    contexto = {
+        "pessoa": pessoa,
+        "funcoes": pessoa.funcoes.all(),
+        "vinculos": pessoa.pessoas_invernada.select_related("invernada").order_by("-is_principal"),
+        "responsaveis": pessoa.responsaveis.select_related("responsavel"),
+        "dependentes": pessoa.dependentes.select_related("pessoa"),
+        "mensalidades": pessoa.mensalidades.select_related("mensalidade").order_by(
+            "-mensalidade__competencia"
+        )[:6],
+        "faltas": faltas[:6],
+        "faltas_90_dias": faltas.filter(ensaio__data__gte=hoje - timedelta(days=90)).count(),
+        "cobrancas": [c for c in pessoa.cobrancas.prefetch_related("parcelas") if c.saldo > 0],
+        "emprestimos": pessoa.emprestimos_pilcha.filter(data_devolucao__isnull=True).select_related(
+            "pilcha"
+        ),
+        "eventos": pessoa.eventos.order_by("-data_inicio")[:5],
+        "historico": _historico(pessoa),
+        "form_responsavel": ResponsavelForm(pessoa=pessoa),
+    }
+    return render(request, "cadastro/detalhe.html", contexto)
+
+
+class _PessoaFormMixin:
+    model = Pessoa
+    form_class = PessoaForm
+    emoji = "🤠"
+
+    def get_success_url(self):
+        return reverse("cadastro:detalhe", args=[self.object.pk])
+
+
+class PessoaCriar(_PessoaFormMixin, CriarView):
+    titulo = "Nova pessoa"
+    subtitulo = "Bem-vindo ao galpão! Preencha o que souber, o resto pode ficar para depois."
+    mensagem_sucesso = "Pessoa cadastrada! 🎉"
+
+    def get_voltar_url(self):
+        return reverse("cadastro:lista")
+
+
+class PessoaEditar(_PessoaFormMixin, EditarView):
+    mensagem_sucesso = "Cadastro atualizado! ✨"
+
+    def get_titulo(self):
+        return f"Editar {self.object.nome}"
+
+
+class PessoaExcluir(ExcluirView):
+    model = Pessoa
+    emoji = "🤠"
+    success_url = reverse_lazy("cadastro:lista")
+
+
+@require_POST
+def responsavel_adicionar(request, pk):
+    pessoa = get_object_or_404(Pessoa, pk=pk)
+    form = ResponsavelForm(request.POST, pessoa=pessoa)
+    if form.is_valid():
+        form.save()
+        messages.success(request, "Responsável adicionado! 👨‍👩‍👧")
+    else:
+        erros = "; ".join(e for lista in form.errors.values() for e in lista)
+        messages.error(request, f"Não deu: {erros}")
+    return redirect("cadastro:detalhe", pk=pk)
+
+
+@require_POST
+def responsavel_remover(request, pk, vinculo_pk):
+    vinculo = get_object_or_404(PessoaResponsavel, pk=vinculo_pk, pessoa_id=pk)
+    vinculo.delete()
+    messages.success(request, "Responsável removido.")
+    return redirect("cadastro:detalhe", pk=pk)

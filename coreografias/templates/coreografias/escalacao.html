@@ -1,0 +1,133 @@
+{% extends "core/pagina.html" %}
+{% load ctg l10n %}
+{% block largura %}max-w-[120rem]{% endblock %}
+{% block titulo_aba %}{{ musica.descricao }}{% endblock %}
+{% block emoji %}🎶{% endblock %}
+{% block titulo_pagina %}{{ musica.descricao }}{% endblock %}
+{% block subtitulo %}Arraste os dançarinos do banco para o tablado. Para tirar, arraste de volta ou dê dois cliques.{% endblock %}
+{% block acoes %}
+  <a href="{% url 'coreografias:lista' %}" class="btn-secundario">← Músicas</a>
+  <a href="{% url 'coreografias:editar' musica.pk %}" class="btn-secundario">✏️ Renomear música</a>
+  <a href="{% url 'coreografias:excluir' musica.pk %}?voltar={{ request.path|urlencode }}" class="btn-secundario" title="Excluir música">🗑️</a>
+{% endblock %}
+
+{% block pagina %}
+  {% csrf_token %}
+  {{ dados|json_script:"dados-escalacao" }}
+  <div data-escalacao
+       data-posicionar-url="{% url 'coreografias:posicionar' 0 %}"
+       data-remover-url="{% url 'coreografias:remover' 0 %}"
+       class="escalacao grid items-start gap-5 xl:grid-cols-[minmax(0,1fr)_18rem]">
+
+    {# ── Tablado ── #}
+    <section class="surgir min-w-0" style="--i: 1">
+      {# Momentos da música: cada um é uma formação #}
+      <div class="cartao mb-4 flex flex-wrap items-center gap-2 !p-3" role="tablist" aria-label="Momentos da música">
+        <span class="px-1 text-xl" title="Momentos">🎬</span>
+        {% for m in momentos %}
+          <button type="button" role="tab" data-ir-momento="{{ m.pk }}" aria-selected="{% if m == atual %}true{% else %}false{% endif %}"
+                  class="inline-flex items-center gap-2 rounded-2xl bg-stone-100 px-3 py-1.5 font-display font-semibold text-stone-600 transition hover:bg-stone-200 active:scale-95
+                         aria-selected:bg-fuchsia-500 aria-selected:text-white aria-selected:shadow-lg aria-selected:shadow-fuchsia-500/30">
+            <span class="grid h-6 w-6 place-items-center rounded-full bg-white/80 text-xs text-stone-700">{{ forloop.counter }}</span>
+            {{ m.descricao }}
+          </button>
+        {% endfor %}
+        <form method="post" action="{% url 'coreografias:momento_criar' musica.pk %}">
+          {% csrf_token %}
+          <input type="hidden" name="copiar" value="{{ atual.pk }}" data-modelo-valor>
+          <button class="btn-primario btn-mini" title="O novo momento começa com as posições deste">➕ Momento</button>
+        </form>
+        <span class="flex-1"></span>
+        {% if momentos|length > 1 %}
+          <button type="button" data-tocar class="btn-amarelo btn-mini" title="Passa por todos os momentos, do primeiro ao último">▶ Tocar</button>
+        {% endif %}
+        <a href="{% url 'coreografias:momento_editar' atual.pk %}" data-modelo-href="{% url 'coreografias:momento_editar' 0 %}" class="btn-secundario btn-mini">✏️ Renomear</a>
+        {% if momentos|length > 1 %}
+          <a href="{% url 'coreografias:momento_excluir' atual.pk %}" data-modelo-href="{% url 'coreografias:momento_excluir' 0 %}" class="btn-secundario btn-mini" title="Excluir este momento">🗑️</a>
+        {% endif %}
+      </div>
+
+      <div class="mb-3 flex flex-wrap items-center gap-2">
+        <span class="chip bg-sky-100 text-sky-700 ring-sky-200 !text-sm">🤠 <b data-placar="M">0</b> peões</span>
+        <span class="chip bg-pink-100 text-pink-700 ring-pink-200 !text-sm">👒 <b data-placar="F">0</b> prendas</span>
+        <span class="chip bg-emerald-100 text-emerald-700 ring-emerald-200 !text-sm">💃 <b data-placar="pares">0</b> pares</span>
+        <span data-status class="chip bg-white text-stone-500 ring-stone-200 !text-sm transition">✅ Tudo salvo</span>
+        <span class="flex-1"></span>
+        <button type="button" data-encaixar class="btn-secundario btn-mini aria-pressed:bg-emerald-50 aria-pressed:ring-emerald-300" aria-pressed="true"
+                title="Encaixa a ficha na coluna mais próxima. Segure Alt ao soltar para colocar livre.">🧲 Encaixar</button>
+        <button type="button" data-guias class="btn-secundario btn-mini aria-pressed:bg-emerald-50 aria-pressed:ring-emerald-300" aria-pressed="true">🧭 Guias</button>
+        <button type="button" data-tela-cheia class="btn-secundario btn-mini">⛶ Tela cheia</button>
+        <form method="post" action="{% url 'coreografias:limpar' atual.pk %}" data-modelo-action="{% url 'coreografias:limpar' 0 %}"
+              hx-confirm="Tirar todo mundo do tablado neste momento?">
+          {% csrf_token %}
+          <button class="btn-secundario btn-mini">🧹 Limpar</button>
+        </form>
+      </div>
+
+      <p class="mb-1.5 text-center text-xs font-extrabold uppercase tracking-[0.25em] text-amber-800/60">Fundo do palco</p>
+      <div data-tablado data-colunas="{{ centros }}" class="tablado">
+        {# Marcações: ficam por baixo das fichas e não atrapalham o arrasto #}
+        {# localize off: o CSS precisa de ponto decimal (4.5%), não de vírgula #}
+        {% localize off %}
+        <div aria-hidden="true" class="pointer-events-none absolute inset-0">
+          {% for c in colunas %}
+            {% if not forloop.last %}<span data-guia class="absolute inset-y-[6%] border-l-2 border-dotted border-white/35" style="left: {{ c.divisa }}%"></span>{% endif %}
+            <span data-guia class="guia-numero top-[1.5%]" style="left: {{ c.centro }}%">{{ c.numero }}</span>
+            <span data-guia class="guia-numero bottom-[1.5%]" style="left: {{ c.centro }}%">{{ c.numero }}</span>
+          {% endfor %}
+          {% for f in "123" %}
+            <span data-guia class="absolute border-t-2 border-dotted border-white/30" style="left: {{ lateral }}%; right: {{ lateral }}%; top: {% cycle 25 50 75 %}%"></span>
+          {% endfor %}
+
+          {# Laterais #}
+          <span class="marca-lateral" style="left: {{ lateral }}%"></span>
+          <span class="marca-lateral" style="right: {{ lateral }}%"></span>
+          <span class="rotulo-lateral left-[0.6%]">Lateral</span>
+          <span class="rotulo-lateral right-[0.6%] rotate-180">Lateral</span>
+
+          {# Meio #}
+          <span class="marca-meio-v"></span>
+          <span class="marca-meio-h"></span>
+          <span class="marca-centro">✦</span>
+        </div>
+        {% endlocalize %}
+
+        <span data-mira aria-hidden="true" class="mira hidden"></span>
+        {% for p, posicao in tablado %}
+          {% include "coreografias/_ficha.html" %}
+        {% endfor %}
+      </div>
+      <p class="mt-2 text-center text-xs font-extrabold uppercase tracking-[0.25em] text-amber-800/60">🎤 Frente · plateia 👀</p>
+      <p class="mt-3 text-center text-xs font-semibold text-stone-400">Dica: ← e → trocam de momento · segure Alt ao soltar para colocar fora do encaixe</p>
+    </section>
+
+    {# ── Banco ── #}
+    <aside data-banco class="banco surgir cartao xl:sticky xl:top-6" style="--i: 2">
+      <div class="mb-3 flex items-center justify-between">
+        <h2 class="titulo-secao">🪑 Banco</h2>
+        <span class="chip bg-stone-100 text-stone-600 ring-stone-200"><b data-placar="banco">{{ banco|length }}</b> fora</span>
+      </div>
+      {% if invernadas %}
+        <div class="mb-4 flex flex-wrap gap-1.5">
+          <label class="cursor-pointer"><input type="radio" name="filtro_banco" value="" data-filtro-banco class="peer sr-only" checked><span class="opcao-chip !px-2.5 !py-1 !text-xs">🌈 Todas</span></label>
+          {% for inv in invernadas %}
+            <label class="cursor-pointer"><input type="radio" name="filtro_banco" value="{{ inv.pk }}" data-filtro-banco class="peer sr-only"><span class="opcao-chip !px-2.5 !py-1 !text-xs">{{ inv|inv_emoji }} {{ inv.descricao }}</span></label>
+          {% endfor %}
+        </div>
+      {% endif %}
+      <div data-banco-lista class="grid grid-cols-[repeat(auto-fill,minmax(4.5rem,1fr))] gap-x-1 gap-y-3 xl:max-h-[calc(100vh-16rem)] xl:overflow-y-auto xl:pr-1">
+        {% for p in banco %}
+          {% include "coreografias/_ficha.html" with posicao=None %}
+        {% endfor %}
+      </div>
+      <p data-banco-vazio class="{% if banco %}hidden{% endif %} rounded-2xl bg-emerald-50 p-4 text-center font-display font-semibold text-emerald-700">
+        🎉 Todo mundo no tablado!
+      </p>
+      {% if not banco and not tablado %}
+        <p class="mt-3 text-sm font-semibold text-stone-500">
+          Nenhum dançarino ativo cadastrado. Cadastre em <a class="link" href="{% url 'cadastro:lista' %}">Pessoas</a> com a função Dançarino.
+        </p>
+      {% endif %}
+    </aside>
+  </div>
+{% endblock %}

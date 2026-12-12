@@ -1,0 +1,200 @@
+{% extends "core/base.html" %}
+{% load ctg %}
+{% block titulo %}{{ pessoa.nome }}{% endblock %}
+
+{% block conteudo %}
+  <a href="{% url 'cadastro:lista' %}" class="surgir mb-4 inline-flex font-bold text-stone-500 hover:text-stone-800">← Pessoas</a>
+
+  {# Cartão principal #}
+  <section class="surgir relative mb-6 overflow-hidden rounded-[2rem] bg-gradient-to-br from-emerald-400 via-teal-400 to-sky-400 p-6 text-white shadow-xl sm:p-8">
+    <div aria-hidden="true" class="absolute -right-6 -top-8 text-[9rem] opacity-20 flutuar">🐎</div>
+    <div class="relative flex flex-wrap items-center gap-5">
+      <span class="grid h-24 w-24 place-items-center rounded-3xl bg-white/90 font-display text-4xl font-bold text-emerald-600 shadow-lg">{{ pessoa.nome|iniciais }}</span>
+      <div class="min-w-0 flex-1">
+        <h1 class="font-display text-3xl font-bold sm:text-4xl">{{ pessoa.nome }}</h1>
+        <p class="mt-1 text-lg font-bold text-white/90">
+          {{ pessoa.idade }} anos · {{ pessoa.get_sexo_display }}
+          {% if pessoa.is_ativo %} · ✅ ativo{% else %} · 💤 inativo{% endif %}
+        </p>
+        <div class="mt-3 flex flex-wrap gap-2">
+          {% for v in vinculos %}
+            <span class="chip bg-white/90 text-stone-700 ring-white">{{ v.invernada|inv_emoji }} {{ v.invernada.descricao }}{% if v.is_principal %} ⭐{% endif %}</span>
+          {% endfor %}
+        </div>
+      </div>
+      <div class="flex gap-2">
+        <a href="{% url 'cadastro:editar' pessoa.pk %}" class="btn-secundario">✏️ Editar</a>
+        <a href="{% url 'cadastro:excluir' pessoa.pk %}?voltar={% url 'cadastro:detalhe' pessoa.pk %}" class="btn-secundario">🗑️</a>
+      </div>
+    </div>
+  </section>
+
+  <div class="grid gap-5 lg:grid-cols-2">
+    {# Funções #}
+    <section class="cartao surgir" style="--i: 1">
+      <h2 class="titulo-secao mb-3">🎭 Funções</h2>
+      <div class="flex flex-wrap gap-2">
+        {% for f in funcoes %}<span class="chip bg-violet-50 px-3 py-1 text-sm text-violet-700 ring-violet-200">{{ f.descricao }}</span>
+        {% empty %}<p class="font-semibold text-stone-400">Nenhuma função ainda.</p>{% endfor %}
+      </div>
+    </section>
+
+    {# Contato #}
+    <section class="cartao surgir" style="--i: 2">
+      <h2 class="titulo-secao mb-3">📞 Contato e documentos</h2>
+      <dl class="grid grid-cols-[auto_1fr] gap-x-4 gap-y-1.5 text-sm">
+        <dt class="font-bold text-stone-400">Nascimento</dt><dd class="font-semibold">{{ pessoa.data_nascimento|date:"d/m/Y" }}</dd>
+        <dt class="font-bold text-stone-400">Telefone</dt><dd class="font-semibold">{{ pessoa.telefone|default:"—" }}</dd>
+        <dt class="font-bold text-stone-400">E-mail</dt><dd class="font-semibold break-all">{{ pessoa.email|default:"—" }}</dd>
+        <dt class="font-bold text-stone-400">Endereço</dt><dd class="font-semibold">{{ pessoa.endereco|default:"—" }}</dd>
+        <dt class="font-bold text-stone-400">CPF</dt><dd class="font-semibold">{{ pessoa.cpf_formatado|default:"—" }}</dd>
+        <dt class="font-bold text-stone-400">No CTG desde</dt><dd class="font-semibold">{{ pessoa.data_ingresso|date:"d/m/Y"|default:"—" }}</dd>
+        <dt class="font-bold text-stone-400">Roupa</dt><dd class="font-semibold">{{ pessoa.tamanho_roupa|default:"—" }}</dd>
+      </dl>
+    </section>
+
+    {# Cartão tradicionalista #}
+    <section class="cartao surgir" style="--i: 3">
+      <h2 class="titulo-secao mb-3">🪪 Cartão tradicionalista</h2>
+      <p class="mb-3 font-semibold">Nº {{ pessoa.numero_cartao_tradicionalista|default:"—" }}</p>
+      {% if pessoa.foto_cartao_tradicionalista %}
+        <a href="{{ pessoa.foto_cartao_tradicionalista.url }}" target="_blank" hx-boost="false">
+          <img src="{{ pessoa.foto_cartao_tradicionalista.url }}" alt="Cartão tradicionalista" class="max-h-56 rounded-2xl shadow-md ring-1 ring-stone-200 transition hover:scale-[1.02]">
+        </a>
+      {% else %}
+        <p class="font-semibold text-stone-400">Sem foto do cartão.</p>
+      {% endif %}
+    </section>
+
+    {# Saúde #}
+    <section class="cartao surgir" style="--i: 4">
+      <h2 class="titulo-secao mb-3">🩹 Saúde e emergência</h2>
+      <dl class="grid grid-cols-[auto_1fr] gap-x-4 gap-y-1.5 text-sm">
+        <dt class="font-bold text-stone-400">Emergência</dt><dd class="font-semibold">{{ pessoa.contato_emergencia_nome|default:"—" }} {% if pessoa.contato_emergencia_telefone %}· {{ pessoa.contato_emergencia_telefone }}{% endif %}</dd>
+        <dt class="font-bold text-stone-400">Plano</dt><dd class="font-semibold">{{ pessoa.plano_saude|default:"—" }}</dd>
+        <dt class="font-bold text-stone-400">Alergias</dt><dd class="font-semibold {% if pessoa.alergias %}text-rose-600{% endif %}">{{ pessoa.alergias|default:"—"|linebreaksbr }}</dd>
+      </dl>
+    </section>
+
+    {# Responsáveis #}
+    <section class="cartao surgir" style="--i: 5">
+      <h2 class="titulo-secao mb-3">👨‍👩‍👧 Responsáveis</h2>
+      <ul class="mb-4 space-y-2">
+        {% for r in responsaveis %}
+          <li class="flex items-center justify-between gap-2 rounded-2xl bg-stone-50 px-3 py-2">
+            <a href="{% url 'cadastro:detalhe' r.responsavel.pk %}" class="font-bold hover:text-emerald-600">
+              {{ r.responsavel.nome }}
+              <span class="font-semibold text-stone-400">{{ r.parentesco }}</span>
+              {% if r.is_responsavel_financeiro %}<span class="chip ml-1 bg-yellow-100 text-yellow-800 ring-yellow-200">💰 financeiro</span>{% endif %}
+            </a>
+            <form method="post" action="{% url 'cadastro:responsavel_remover' pessoa.pk r.pk %}">{% csrf_token %}
+              <button class="rounded-xl px-2 py-1 text-stone-400 transition hover:bg-rose-50 hover:text-rose-500" title="Remover">✕</button>
+            </form>
+          </li>
+        {% empty %}
+          <li class="font-semibold text-stone-400">Nenhum responsável cadastrado.</li>
+        {% endfor %}
+      </ul>
+      {% if dependentes %}
+        <p class="mb-2 text-sm font-bold text-stone-500">É responsável por:</p>
+        <div class="mb-4 flex flex-wrap gap-2">
+          {% for d in dependentes %}<a href="{% url 'cadastro:detalhe' d.pessoa.pk %}" class="chip bg-sky-50 px-3 py-1 text-sm text-sky-700 ring-sky-200 hover:bg-sky-100">{{ d.pessoa.nome }}</a>{% endfor %}
+        </div>
+      {% endif %}
+      <details class="group">
+        <summary class="cursor-pointer list-none font-bold text-emerald-600">➕ Adicionar responsável</summary>
+        <form method="post" action="{% url 'cadastro:responsavel_adicionar' pessoa.pk %}" class="mt-3 grid gap-3">
+          {% csrf_token %}
+          {{ form_responsavel.responsavel }}
+          {{ form_responsavel.parentesco }}
+          <label class="flex items-center gap-2 font-bold text-stone-600">{{ form_responsavel.is_responsavel_financeiro }} Responsável financeiro</label>
+          <button class="btn-primario btn-mini justify-self-start">Adicionar</button>
+          <p class="text-xs font-semibold text-stone-400">O responsável precisa estar cadastrado como pessoa (pode ficar sem função).</p>
+        </form>
+      </details>
+    </section>
+
+    {# Mensalidades #}
+    <section class="cartao surgir" style="--i: 6">
+      <h2 class="titulo-secao mb-3">💰 Mensalidades</h2>
+      <ul class="space-y-2">
+        {% for m in mensalidades %}
+          <li class="flex items-center justify-between rounded-2xl bg-stone-50 px-3 py-2 font-semibold">
+            <span>{{ m.mensalidade.competencia|date:"F/Y"|capfirst }}</span>
+            <span class="flex items-center gap-2">
+              {{ m.valor|brl }}
+              {% if m.is_pago %}<span class="chip bg-emerald-100 text-emerald-700 ring-emerald-200">✅ pago</span>
+              {% elif m.is_vencida %}<span class="chip bg-rose-100 text-rose-700 ring-rose-200">⏰ vencida</span>
+              {% else %}<span class="chip bg-yellow-100 text-yellow-800 ring-yellow-200">⏳ em aberto</span>{% endif %}
+            </span>
+          </li>
+        {% empty %}
+          <li class="font-semibold text-stone-400">Nenhuma mensalidade ainda.</li>
+        {% endfor %}
+      </ul>
+    </section>
+
+    {# Faltas #}
+    <section class="cartao surgir" style="--i: 7">
+      <h2 class="titulo-secao mb-1">📅 Faltas</h2>
+      <p class="mb-3 text-sm font-bold text-stone-500">{{ faltas_90_dias }} falta{{ faltas_90_dias|pluralize }} nos últimos 90 dias</p>
+      <ul class="space-y-2">
+        {% for f in faltas %}
+          <li class="rounded-2xl bg-stone-50 px-3 py-2 text-sm font-semibold">
+            <span class="font-bold">{{ f.ensaio.data|date:"d/m" }}</span> · {{ f.ensaio.invernada }}
+            {% if f.is_avisou %}<span class="chip ml-1 bg-sky-100 text-sky-700 ring-sky-200">📣 avisou</span>{% else %}<span class="chip ml-1 bg-rose-100 text-rose-700 ring-rose-200">🤐 não avisou</span>{% endif %}
+            {% if f.motivo %}<p class="mt-0.5 text-stone-500">{{ f.motivo }}</p>{% endif %}
+          </li>
+        {% empty %}
+          <li class="font-semibold text-stone-400">Nenhuma falta. Que orgulho! 🏅</li>
+        {% endfor %}
+      </ul>
+    </section>
+
+    {# Cobranças, pilchas e eventos #}
+    <section class="cartao surgir" style="--i: 8">
+      <h2 class="titulo-secao mb-3">🧾 Cobranças em aberto</h2>
+      <ul class="space-y-2">
+        {% for c in cobrancas %}
+          <li><a href="{% url 'cobrancas:detalhe' c.pk %}" class="flex justify-between rounded-2xl bg-stone-50 px-3 py-2 font-semibold hover:bg-orange-50"><span>{{ c.descricao }}</span><span class="text-orange-600">{{ c.saldo|brl }}</span></a></li>
+        {% empty %}
+          <li class="font-semibold text-stone-400">Tudo em dia! 🙌</li>
+        {% endfor %}
+      </ul>
+      <h2 class="titulo-secao mb-3 mt-5">👗 Pilchas com a pessoa</h2>
+      <ul class="space-y-2">
+        {% for e in emprestimos %}
+          <li><a href="{% url 'acervo:detalhe' e.pilcha.pk %}" class="flex justify-between rounded-2xl bg-stone-50 px-3 py-2 font-semibold hover:bg-rose-50"><span>{{ e.pilcha }}</span>{% if e.is_atrasado %}<span class="chip bg-rose-100 text-rose-700 ring-rose-200">⏰ atrasada</span>{% endif %}</a></li>
+        {% empty %}
+          <li class="font-semibold text-stone-400">Nenhuma.</li>
+        {% endfor %}
+      </ul>
+      <h2 class="titulo-secao mb-3 mt-5">🎉 Últimos eventos</h2>
+      <ul class="space-y-2">
+        {% for ev in eventos %}
+          <li><a href="{% url 'eventos:detalhe' ev.pk %}" class="flex justify-between rounded-2xl bg-stone-50 px-3 py-2 font-semibold hover:bg-violet-50"><span>{{ ev.emoji }} {{ ev.nome }}</span><span class="text-stone-400">{{ ev.data_inicio|date:"d/m/Y" }}</span></a></li>
+        {% empty %}
+          <li class="font-semibold text-stone-400">Nenhum evento ainda.</li>
+        {% endfor %}
+      </ul>
+    </section>
+
+    {# Observação e histórico #}
+    <section class="cartao surgir lg:col-span-2" style="--i: 9">
+      {% if pessoa.observacao %}
+        <h2 class="titulo-secao mb-2">📝 Observações</h2>
+        <p class="mb-5 font-semibold text-stone-600">{{ pessoa.observacao|linebreaksbr }}</p>
+      {% endif %}
+      <h2 class="titulo-secao mb-3">🕓 Histórico do cadastro</h2>
+      <ol class="relative space-y-3 border-l-2 border-dashed border-stone-200 pl-5">
+        {% for h in historico %}
+          <li class="relative">
+            <span class="absolute -left-[1.95rem] grid h-7 w-7 place-items-center rounded-full bg-white text-sm shadow ring-1 ring-stone-200">{{ h.emoji }}</span>
+            <p class="font-bold">{{ h.texto }} <span class="font-semibold text-stone-400">· {{ h.data|date:"d/m/Y H:i" }}</span></p>
+            {% if h.campos %}<p class="text-sm font-semibold text-stone-500">{{ h.campos|join:", " }}</p>{% endif %}
+          </li>
+        {% endfor %}
+      </ol>
+    </section>
+  </div>
+{% endblock %}

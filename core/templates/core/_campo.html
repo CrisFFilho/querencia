@@ -1,0 +1,26 @@
+{# Desenha um campo de formulário conforme o tipo. Variável: field #}
+<div class="{% if field.widget_type == 'textarea' or field.widget_type == 'checkboxselectmultiple' or field.widget_type == 'radioselect' %}sm:col-span-2{% endif %}">
+  {% if field.widget_type == 'checkbox' %}
+    <label class="flex cursor-pointer items-center gap-3 rounded-2xl bg-stone-50 px-4 py-3 ring-1 ring-stone-200 transition hover:bg-emerald-50 hover:ring-emerald-200">
+      {{ field }}
+      <span class="font-bold text-stone-700">{{ field.label }}</span>
+    </label>
+  {% elif field.widget_type == 'checkboxselectmultiple' or field.widget_type == 'radioselect' %}
+    <span class="mb-2 block text-sm font-extrabold text-stone-600">{{ field.label }}</span>
+    <div class="flex flex-wrap gap-2">
+      {% for opcao in field %}
+        <label class="cursor-pointer">
+          {{ opcao.tag }}
+          <span class="opcao-chip">{{ opcao.choice_label }}</span>
+        </label>
+      {% endfor %}
+    </div>
+  {% else %}
+    <label for="{{ field.id_for_label }}" class="mb-1.5 block text-sm font-extrabold text-stone-600">
+      {{ field.label }}{% if field.field.required %} <span class="text-rose-400">*</span>{% endif %}
+    </label>
+    {{ field }}
+  {% endif %}
+  {% if field.help_text %}<p class="mt-1 text-xs font-semibold text-stone-400">{{ field.help_text }}</p>{% endif %}
+  {% for erro in field.errors %}<p class="mt-1 text-sm font-bold text-rose-600">⚠️ {{ erro }}</p>{% endfor %}
+</div>

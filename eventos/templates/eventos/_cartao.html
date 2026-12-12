@@ -1,0 +1,15 @@
+{# Cartão de evento. Variáveis: e, indice #}
+<a href="{% url 'eventos:detalhe' e.pk %}" class="surgir group cartao flex items-center gap-4 transition hover:-translate-y-1 hover:shadow-xl {% if passado %}opacity-75{% endif %}" style="--i: {{ indice|default:0 }}">
+  <div class="grid h-16 w-16 shrink-0 place-items-center rounded-2xl bg-violet-100 text-center text-violet-700 ring-2 ring-violet-200">
+    <div>
+      <div class="font-display text-2xl font-bold leading-none">{{ e.data_inicio|date:"d" }}</div>
+      <div class="text-[11px] font-extrabold uppercase">{{ e.data_inicio|date:"M y" }}</div>
+    </div>
+  </div>
+  <div class="min-w-0 flex-1">
+    <p class="truncate font-display text-lg font-semibold"><span class="emoji-balanca">{{ e.emoji }}</span> {{ e.nome }}</p>
+    <p class="truncate text-sm font-semibold text-stone-500">{{ e.get_tipo_display }}{% if e.local %} · 📍 {{ e.local }}{% endif %}</p>
+    <span class="chip mt-1 bg-stone-50 text-stone-600 ring-stone-200">👥 {{ e.total }} participante{{ e.total|pluralize }}</span>
+  </div>
+  <span class="text-2xl transition group-hover:translate-x-1">→</span>
+</a>

@@ -1,0 +1,19 @@
+{% extends "core/base.html" %}
+{% block titulo %}Confirmar exclusão{% endblock %}
+{% block conteudo %}
+  <div class="mx-auto mt-10 max-w-md">
+    <div class="cartao surgir text-center">
+      <div class="flutuar mb-3 text-6xl">{{ emoji }}</div>
+      <h1 class="font-display text-2xl font-bold">Excluir de verdade?</h1>
+      <p class="mt-2 font-semibold text-stone-500">
+        Você vai excluir <strong class="text-stone-800">{{ object }}</strong>.
+        O histórico guarda o registro, mas ele some das telas.
+      </p>
+      <form method="post" class="mt-6 flex justify-center gap-3">
+        {% csrf_token %}
+        <a href="{{ voltar_url|default:'javascript:history.back()' }}" class="btn-secundario">Melhor não</a>
+        <button type="submit" class="btn-perigo">🗑️ Excluir</button>
+      </form>
+    </div>
+  </div>
+{% endblock %}

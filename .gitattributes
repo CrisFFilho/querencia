@@ -1,0 +1,4 @@
+# O código roda em Linux (Docker): mantém LF no repositório e na pasta de trabalho.
+* text=auto eol=lf
+*.png binary
+*.jpg binary

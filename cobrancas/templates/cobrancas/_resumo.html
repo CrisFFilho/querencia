@@ -1,0 +1,24 @@
+{% load ctg %}
+<div id="resumo-cobranca" {% if oob %}hx-swap-oob="true"{% endif %}>
+  <div class="grid grid-cols-2 gap-3 sm:grid-cols-3">
+    <div class="rounded-3xl bg-white/20 p-4">
+      <p class="text-xs font-extrabold uppercase tracking-wide text-white/80">🎯 Total</p>
+      <p class="font-display text-2xl font-bold">{{ cobranca.valor_total|brl }}</p>
+    </div>
+    <div class="rounded-3xl bg-white/20 p-4">
+      <p class="text-xs font-extrabold uppercase tracking-wide text-white/80">💰 Pago</p>
+      <p class="font-display text-2xl font-bold">{{ cobranca.total_pago|brl }}</p>
+    </div>
+    <div class="col-span-2 rounded-3xl bg-white/20 p-4 sm:col-span-1">
+      <p class="text-xs font-extrabold uppercase tracking-wide text-white/80">⏳ Falta</p>
+      <p class="font-display text-2xl font-bold">{{ cobranca.saldo|brl }}</p>
+    </div>
+  </div>
+  <div class="mt-4 h-4 overflow-hidden rounded-full bg-white/30">
+    <div class="barra-encher h-full rounded-full bg-white transition-all duration-700" style="width: {{ cobranca.parcelas_pagas|porcentagem:cobranca.qtd_parcelas }}%"></div>
+  </div>
+  <p class="mt-1.5 text-sm font-extrabold text-white/90">
+    {{ cobranca.parcelas_pagas }} de {{ cobranca.qtd_parcelas }} parcela{{ cobranca.qtd_parcelas|pluralize }} paga{{ cobranca.parcelas_pagas|pluralize }}
+    {% if cobranca.qtd_parcelas and cobranca.parcelas_pagas == cobranca.qtd_parcelas %} · 🏆 Quitada!{% endif %}
+  </p>
+</div>

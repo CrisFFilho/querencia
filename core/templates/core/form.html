@@ -1,0 +1,31 @@
+{% extends "core/pagina.html" %}
+{% block titulo_aba %}{{ titulo }}{% endblock %}
+{% block emoji %}{{ emoji }}{% endblock %}
+{% block titulo_pagina %}{{ titulo }}{% endblock %}
+{% block subtitulo %}{{ subtitulo }}{% endblock %}
+{% block acoes %}
+  {% if voltar_url %}<a href="{{ voltar_url }}" class="btn-secundario">← Voltar</a>{% endif %}
+{% endblock %}
+{% block pagina %}
+  <form method="post" enctype="multipart/form-data" class="space-y-5">
+    {% csrf_token %}
+    {% if form.non_field_errors %}
+      <div class="surgir rounded-3xl bg-rose-50 p-4 font-bold text-rose-700 ring-2 ring-rose-200">
+        {% for erro in form.non_field_errors %}<p>⚠️ {{ erro }}</p>{% endfor %}
+      </div>
+    {% endif %}
+    {% for titulo_bloco, campos in form.blocos %}
+      <section class="cartao surgir" style="--i: {{ forloop.counter }}">
+        {% if titulo_bloco %}<h2 class="titulo-secao mb-4">{{ titulo_bloco }}</h2>{% endif %}
+        <div class="grid gap-4 sm:grid-cols-2">
+          {% for field in campos %}{% include "core/_campo.html" %}{% endfor %}
+        </div>
+      </section>
+    {% endfor %}
+    {% for hidden in form.hidden_fields %}{{ hidden }}{% endfor %}
+    <div class="surgir flex flex-wrap gap-3" style="--i: 6">
+      <button type="submit" class="btn-primario">💾 Salvar</button>
+      {% if voltar_url %}<a href="{{ voltar_url }}" class="btn-secundario">Cancelar</a>{% endif %}
+    </div>
+  </form>
+{% endblock %}

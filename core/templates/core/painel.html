@@ -1,0 +1,133 @@
+{% extends "core/base.html" %}
+{% load ctg l10n %}
+{% block titulo %}Painel{% endblock %}
+
+{% block conteudo %}
+  {% if aniversario_hoje %}<span data-confete hidden></span>{% endif %}
+
+  {# Boas-vindas #}
+  <section class="surgir relative mb-6 overflow-hidden rounded-[2rem] bg-gradient-to-br from-emerald-400 via-teal-400 to-sky-400 p-6 text-white shadow-xl sm:p-8">
+    <div aria-hidden="true" class="absolute -bottom-10 -right-4 select-none text-[10rem] leading-none opacity-25 flutuar">🐎</div>
+    <div class="relative">
+      <p class="font-bold text-white/90">{{ hoje|date:"l, d \d\e F"|capfirst }}</p>
+      <h1 class="mt-1 font-display text-4xl font-bold sm:text-5xl">{{ saudacao }} <span class="pulinho">{{ emoji_saudacao }}</span></h1>
+      <p class="mt-2 max-w-lg text-lg font-semibold text-white/90">O galpão tem <strong>{{ total_ativos }}</strong> pessoa{{ total_ativos|pluralize }} ativa{{ total_ativos|pluralize }}, e <strong>{{ total_dancarinos }}</strong> estão dançando.</p>
+      <div class="mt-5 flex flex-wrap gap-2">
+        <a href="{% url 'ensaios:lista' %}" class="btn-amarelo">💃 Fazer chamada</a>
+        <a href="{% url 'mensalidades:lista' %}" class="rounded-2xl bg-white/25 px-4 py-2.5 font-display font-semibold transition hover:-translate-y-0.5 hover:bg-white/40">💸 Registrar pagamento</a>
+        <a href="{% url 'cadastro:criar' %}" class="rounded-2xl bg-white/25 px-4 py-2.5 font-display font-semibold transition hover:-translate-y-0.5 hover:bg-white/40">➕ Nova pessoa</a>
+      </div>
+    </div>
+  </section>
+
+  {# Avisos #}
+  {% if mes_pendente %}
+    <div class="surgir mb-4 flex flex-wrap items-center justify-between gap-3 rounded-3xl bg-yellow-50 p-4 ring-2 ring-yellow-200">
+      <p class="font-bold text-yellow-900">🐷 A mensalidade deste mês ainda não foi gerada.</p>
+      <form method="post" action="{% url 'mensalidades:gerar' %}">{% csrf_token %}<button class="btn-amarelo btn-mini">⚡ Gerar agora</button></form>
+    </div>
+  {% endif %}
+  {% for aviso in pendencias %}
+    <div class="surgir mb-3 rounded-3xl bg-orange-50 p-4 font-bold text-orange-800 ring-2 ring-orange-200">⚠️ {{ aviso }}</div>
+  {% endfor %}
+
+  {# Números #}
+  <div class="mb-6 grid grid-cols-2 gap-4 lg:grid-cols-4">
+    <a href="{% url 'mensalidades:lista' %}" class="surgir group cartao transition hover:-translate-y-1 hover:shadow-xl" style="--i: 1">
+      <p class="text-3xl emoji-balanca">💰</p>
+      <p class="mt-2 text-xs font-extrabold uppercase tracking-wide text-stone-400">Mensalidade do mês</p>
+      {% if resumo_mes %}
+        <p class="font-display text-3xl font-bold text-yellow-600"><span data-contar="{{ resumo_mes.pagas|porcentagem:resumo_mes.qtd }}">{{ resumo_mes.pagas|porcentagem:resumo_mes.qtd }}</span>%</p>
+        <p class="text-sm font-bold text-stone-500">{{ resumo_mes.pagas }}/{{ resumo_mes.qtd }} pagas · {{ resumo_mes.recebido|brl }}</p>
+        <div class="mt-2 h-2 overflow-hidden rounded-full bg-stone-100"><div class="barra-encher h-full rounded-full bg-gradient-to-r from-yellow-400 to-amber-400" style="width: {{ resumo_mes.pagas|porcentagem:resumo_mes.qtd }}%"></div></div>
+      {% else %}
+        <p class="font-display text-2xl font-bold text-stone-300">—</p>
+      {% endif %}
+    </a>
+    <a href="{% url 'cobrancas:lista' %}" class="surgir group cartao transition hover:-translate-y-1 hover:shadow-xl" style="--i: 2">
+      <p class="text-3xl emoji-balanca">🧾</p>
+      <p class="mt-2 text-xs font-extrabold uppercase tracking-wide text-stone-400">Cobranças a receber</p>
+      <p class="font-display text-3xl font-bold text-orange-600" data-contar="{{ a_receber|unlocalize }}" data-moeda="1">{{ a_receber|brl }}</p>
+      <p class="text-sm font-bold text-stone-500">{{ cobrancas_abertas }} cobrança{{ cobrancas_abertas|pluralize }} em aberto</p>
+    </a>
+    <a href="{% url 'cadastro:lista' %}" class="surgir group cartao transition hover:-translate-y-1 hover:shadow-xl" style="--i: 3">
+      <p class="text-3xl emoji-balanca">🤠</p>
+      <p class="mt-2 text-xs font-extrabold uppercase tracking-wide text-stone-400">Pessoas ativas</p>
+      <p class="font-display text-3xl font-bold text-sky-600" data-contar="{{ total_ativos }}">{{ total_ativos }}</p>
+      <p class="text-sm font-bold text-stone-500">{{ total_dancarinos }} dançarino{{ total_dancarinos|pluralize }}</p>
+    </a>
+    <a href="{% url 'acervo:lista' %}" class="surgir group cartao transition hover:-translate-y-1 hover:shadow-xl" style="--i: 4">
+      <p class="text-3xl emoji-balanca">👗</p>
+      <p class="mt-2 text-xs font-extrabold uppercase tracking-wide text-stone-400">Pilchas emprestadas</p>
+      <p class="font-display text-3xl font-bold text-rose-600" data-contar="{{ pilchas_emprestadas }}">{{ pilchas_emprestadas }}</p>
+      <p class="text-sm font-bold {% if pilchas_atrasadas %}text-rose-600{% else %}text-stone-500{% endif %}">{% if pilchas_atrasadas %}⏰ {{ pilchas_atrasadas }} atrasada{{ pilchas_atrasadas|pluralize }}{% else %}nenhuma atrasada{% endif %}</p>
+    </a>
+  </div>
+
+  {# Invernadas #}
+  <h2 class="titulo-secao surgir mb-3">💃 Invernadas</h2>
+  <div class="mb-6 flex gap-3 overflow-x-auto pb-2 lg:grid lg:grid-cols-7 lg:overflow-visible">
+    {% for inv in invernadas %}
+      <a href="{% url 'cadastro:lista' %}?invernada={{ inv.pk }}" class="surgir group min-w-32 flex-1 rounded-3xl lg:min-w-0 lg:px-2 p-4 text-center ring-2 transition hover:-translate-y-1 hover:shadow-lg {{ inv|inv_cor }}" style="--i: {{ forloop.counter|add:4 }}">
+        <div class="text-4xl transition group-hover:scale-125 group-hover:rotate-6">{{ inv|inv_emoji }}</div>
+        <div class="mt-1 font-display font-semibold">{{ inv.descricao }}</div>
+        <div class="text-sm font-extrabold opacity-70">{{ inv.total }} pessoa{{ inv.total|pluralize }}</div>
+      </a>
+    {% endfor %}
+  </div>
+
+  <div class="grid gap-5 lg:grid-cols-3">
+    {# Aniversariantes #}
+    <section class="surgir cartao" style="--i: 6">
+      <h2 class="titulo-secao mb-3">🎂 Aniversariantes de {{ hoje|date:"F" }}</h2>
+      <ul class="space-y-2">
+        {% for p in aniversariantes %}
+          <li>
+            <a href="{% url 'cadastro:detalhe' p.pk %}" class="flex items-center justify-between rounded-2xl px-3 py-2 font-semibold transition hover:bg-pink-50 {% if p.data_nascimento.day == hoje.day %}bg-pink-100 ring-2 ring-pink-200{% else %}bg-stone-50{% endif %}">
+              <span>{% if p.data_nascimento.day == hoje.day %}<span class="pulinho">🎉</span> {% endif %}{{ p.nome }}</span>
+              <span class="font-display font-bold text-pink-600">{{ p.data_nascimento|date:"d/m" }}</span>
+            </a>
+          </li>
+        {% empty %}
+          <li class="font-semibold text-stone-400">Ninguém faz aniversário este mês.</li>
+        {% endfor %}
+      </ul>
+    </section>
+
+    {# Eventos #}
+    <section class="surgir cartao" style="--i: 7">
+      <h2 class="titulo-secao mb-3">🎉 Próximos eventos</h2>
+      <ul class="space-y-2">
+        {% for e in proximos_eventos %}
+          <li>
+            <a href="{% url 'eventos:detalhe' e.pk %}" class="flex items-center justify-between gap-2 rounded-2xl bg-stone-50 px-3 py-2 font-semibold transition hover:bg-violet-50">
+              <span class="truncate">{{ e.emoji }} {{ e.nome }}</span>
+              <span class="shrink-0 font-display font-bold text-violet-600">{% if e.data_inicio == hoje %}hoje!{% else %}em {{ e.data_inicio|timeuntil:hoje }}{% endif %}</span>
+            </a>
+          </li>
+        {% empty %}
+          <li class="font-semibold text-stone-400">Nada marcado. <a href="{% url 'eventos:criar' %}" class="link">Criar evento</a></li>
+        {% endfor %}
+      </ul>
+    </section>
+
+    {# Ensaios #}
+    <section class="surgir cartao" style="--i: 8">
+      <h2 class="titulo-secao mb-3">🎻 Últimos ensaios</h2>
+      <ul class="space-y-2">
+        {% for en in ultimos_ensaios %}
+          <li>
+            <a href="{% url 'ensaios:chamada' en.pk %}" class="flex items-center justify-between gap-2 rounded-2xl bg-stone-50 px-3 py-2 font-semibold transition hover:bg-pink-50">
+              <span class="truncate">{{ en.invernada|inv_emoji }} {{ en.invernada }} · {{ en.data|date:"d/m" }}</span>
+              {% if not en.is_realizado %}<span class="chip bg-stone-100 text-stone-500 ring-stone-200">🌧️</span>
+              {% elif en.total_faltas %}<span class="chip bg-rose-100 text-rose-700 ring-rose-200">{{ en.total_faltas }} falta{{ en.total_faltas|pluralize }}</span>
+              {% else %}<span class="chip bg-emerald-100 text-emerald-700 ring-emerald-200">🏅</span>{% endif %}
+            </a>
+          </li>
+        {% empty %}
+          <li class="font-semibold text-stone-400">Nenhum ensaio registrado.</li>
+        {% endfor %}
+      </ul>
+    </section>
+  </div>
+{% endblock %}

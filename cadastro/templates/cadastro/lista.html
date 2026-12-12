@@ -1,0 +1,67 @@
+{% extends "core/pagina.html" %}
+{% load ctg %}
+{% block titulo_aba %}Pessoas{% endblock %}
+{% block emoji %}🤠{% endblock %}
+{% block titulo_pagina %}Pessoas{% endblock %}
+{% block subtitulo %}{{ total_ativos }} pessoa{{ total_ativos|pluralize }} ativa{{ total_ativos|pluralize }} no galpão{% endblock %}
+{% block acoes %}<a href="{% url 'cadastro:criar' %}" class="btn-primario">➕ Nova pessoa</a>{% endblock %}
+
+{% block pagina %}
+  <form method="get" class="surgir cartao mb-6 space-y-4" style="--i: 1"
+        hx-get="{% url 'cadastro:lista' %}" hx-target="#resultado" hx-select="#resultado"
+        hx-swap="outerHTML" hx-push-url="true"
+        hx-trigger="input changed delay:300ms from:input[name=q], change">
+    <div class="relative">
+      <span class="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-xl">🔎</span>
+      <input type="search" name="q" value="{{ q }}" placeholder="Buscar por nome ou CPF…" class="campo pl-12" autocomplete="off">
+    </div>
+    <div class="flex flex-wrap gap-2">
+      <label class="cursor-pointer"><input type="radio" name="invernada" value="" class="peer sr-only" {% if not invernada_id %}checked{% endif %}><span class="opcao-chip">🌈 Todas</span></label>
+      {% for inv in invernadas %}
+        <label class="cursor-pointer">
+          <input type="radio" name="invernada" value="{{ inv.pk }}" class="peer sr-only" {% if invernada_id == inv.pk|stringformat:'s' %}checked{% endif %}>
+          <span class="opcao-chip">{{ inv|inv_emoji }} {{ inv.descricao }} <span class="opacity-60">{{ inv.total }}</span></span>
+        </label>
+      {% endfor %}
+    </div>
+    <div class="grid gap-3 sm:grid-cols-2">
+      <select name="funcao" class="campo">
+        <option value="">🎭 Qualquer função</option>
+        {% for f in funcoes %}<option value="{{ f.pk }}" {% if funcao_id == f.pk|stringformat:'s' %}selected{% endif %}>{{ f.descricao }}</option>{% endfor %}
+      </select>
+      <select name="status" class="campo">
+        <option value="ativos" {% if status == 'ativos' %}selected{% endif %}>✅ Só ativos</option>
+        <option value="inativos" {% if status == 'inativos' %}selected{% endif %}>💤 Só inativos</option>
+        <option value="todos" {% if status == 'todos' %}selected{% endif %}>👥 Todos</option>
+      </select>
+    </div>
+  </form>
+
+  <div id="resultado" class="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
+    {% for p in pessoas %}
+      <a href="{% url 'cadastro:detalhe' p.pk %}"
+         class="surgir group cartao flex gap-4 transition hover:-translate-y-1 hover:shadow-xl hover:ring-2 hover:ring-emerald-200 {% if not p.is_ativo %}opacity-60{% endif %}"
+         style="--i: {{ forloop.counter|add:1 }}">
+        <span class="grid h-14 w-14 shrink-0 place-items-center rounded-2xl font-display text-xl font-bold ring-2 transition group-hover:scale-110 group-hover:rotate-3 {{ p.pk|avatar_cor }}">{{ p.nome|iniciais }}</span>
+        <div class="min-w-0 flex-1">
+          <div class="flex items-center gap-2">
+            <h2 class="truncate font-display text-lg font-semibold">{{ p.nome }}</h2>
+            {% if not p.is_ativo %}<span class="chip bg-stone-100 text-stone-500 ring-stone-200">💤 inativo</span>{% endif %}
+          </div>
+          <p class="truncate text-sm font-semibold text-stone-500">{{ p.idade }} anos{% if p.telefone %} · <span class="whitespace-nowrap">{{ p.telefone }}</span>{% endif %}</p>
+          <div class="mt-2 flex flex-wrap gap-1">
+            {% for v in p.pessoas_invernada.all %}
+              <span class="chip {{ v.invernada|inv_cor }}">{{ v.invernada|inv_emoji }} {{ v.invernada.descricao }}{% if v.is_principal and p.pessoas_invernada.all|length > 1 %} ⭐{% endif %}</span>
+            {% endfor %}
+            {% for f in p.funcoes.all|slice:":3" %}
+              <span class="chip bg-stone-50 text-stone-600 ring-stone-200">{{ f.descricao }}</span>
+            {% endfor %}
+            {% if p.funcoes.all|length > 3 %}<span class="chip bg-stone-50 text-stone-500 ring-stone-200">+{{ p.funcoes.all|length|add:"-3" }}</span>{% endif %}
+          </div>
+        </div>
+      </a>
+    {% empty %}
+      {% include "core/_vazio.html" with emoji="🐴" texto="Ninguém encontrado por aqui. Que tal cadastrar alguém?" %}
+    {% endfor %}
+  </div>
+{% endblock %}

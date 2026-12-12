@@ -1,0 +1,38 @@
+{% extends "core/pagina.html" %}
+{% load ctg %}
+{% block titulo_aba %}Chamada · {{ ensaio }}{% endblock %}
+{% block emoji %}{{ ensaio.invernada|inv_emoji }}{% endblock %}
+{% block titulo_pagina %}{{ ensaio.invernada }}{% endblock %}
+{% block subtitulo %}{{ ensaio.data|date:"l, d \d\e F \d\e Y"|capfirst }}{% endblock %}
+{% block acoes %}
+  <a href="{% url 'ensaios:lista' %}" class="btn-secundario">← Ensaios</a>
+  <a href="{% url 'ensaios:editar' ensaio.pk %}" class="btn-secundario">✏️ Editar</a>
+  <form method="post" action="{% url 'ensaios:alternar_realizado' ensaio.pk %}">{% csrf_token %}
+    <button class="btn-secundario">{% if ensaio.is_realizado %}🌧️ Não aconteceu{% else %}💃 Aconteceu{% endif %}</button>
+  </form>
+  <a href="{% url 'ensaios:excluir' ensaio.pk %}?voltar={% url 'ensaios:chamada' ensaio.pk %}" class="btn-secundario">🗑️</a>
+{% endblock %}
+
+{% block pagina %}
+  {% if ensaio.observacao %}
+    <div class="surgir mb-5 rounded-3xl bg-yellow-50 p-4 font-semibold text-yellow-900 ring-2 ring-yellow-200">📝 {{ ensaio.observacao|linebreaksbr }}</div>
+  {% endif %}
+
+  {% if not ensaio.is_realizado %}
+    <div class="surgir cartao py-12 text-center">
+      <div class="flutuar text-7xl">🌧️</div>
+      <p class="mt-3 font-display text-2xl font-semibold">Esse ensaio não aconteceu</p>
+      <p class="font-semibold text-stone-500">Sem chamada por hoje. Se aconteceu, é só marcar ali em cima.</p>
+    </div>
+  {% else %}
+    <div class="surgir" style="--i: 1">{% include "ensaios/_placar.html" %}</div>
+    <p class="surgir mb-3 text-sm font-bold text-stone-500" style="--i: 2">Toque para marcar. Todo mundo começa como presente 😉</p>
+    <ul class="space-y-3">
+      {% for item in participantes %}
+        {% include "ensaios/_linha_chamada.html" with indice=forloop.counter|add:2 %}
+      {% empty %}
+        {% include "core/_vazio.html" with emoji="🪑" texto="Ninguém nessa invernada ainda. Cadastre dançarinos em Pessoas." %}
+      {% endfor %}
+    </ul>
+  {% endif %}
+{% endblock %}

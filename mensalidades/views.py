@@ -1,0 +1,221 @@
+from datetime import date
+from decimal import Decimal
+
+from django.contrib import messages
+from django.db.models import Count, Prefetch, Q, Sum
+from django.shortcuts import get_object_or_404, redirect, render
+from django.urls import reverse
+from django.utils import timezone
+from django.views.decorators.http import require_POST
+
+from cadastro.models import PessoaInvernada
+from core.forms import PagamentoForm
+from core.views_genericas import EditarView, ExcluirView, avisar
+
+from .forms import IncluirPessoaForm, MensalidadeForm, MensalidadePessoaForm
+from .models import Mensalidade, MensalidadePessoa
+from .services import (
+    ErroMensalidade,
+    dancarinos_ativos,
+    gerar_mensalidades,
+    incluir_faltantes,
+    incluir_pessoa,
+    pendencias_de_cadastro,
+)
+
+
+def _resumo(mensalidade):
+    hoje = timezone.localdate()
+    linhas = mensalidade.linhas
+    dados = linhas.aggregate(
+        total=Sum("valor"),
+        recebido=Sum("valor", filter=Q(is_pago=True)),
+        qtd=Count("id"),
+        pagas=Count("id", filter=Q(is_pago=True)),
+    )
+    zero = Decimal("0")
+    total, recebido = dados["total"] or zero, dados["recebido"] or zero
+    vencidas = 0 if mensalidade.data_limite >= hoje else dados["qtd"] - dados["pagas"]
+    return {
+        "total": total,
+        "recebido": recebido,
+        "aberto": total - recebido,
+        "qtd": dados["qtd"],
+        "pagas": dados["pagas"],
+        "abertas": dados["qtd"] - dados["pagas"],
+        "vencidas": vencidas,
+        "is_vencida": mensalidade.data_limite < hoje,
+    }
+
+
+def lista(request, ano=None, mes=None):
+    if ano:
+        mensalidade = get_object_or_404(Mensalidade, competencia=date(ano, mes, 1))
+    else:
+        mensalidade = Mensalidade.objects.first()
+
+    if mensalidade is None:
+        return render(request, "mensalidades/lista.html", {"pendencias": pendencias_de_cadastro()})
+
+    status = request.GET.get("status", "todas")
+    q = request.GET.get("q", "").strip()
+    linhas = mensalidade.linhas.select_related("pessoa", "mensalidade").prefetch_related(
+        Prefetch(
+            "pessoa__pessoas_invernada",
+            queryset=PessoaInvernada.objects.select_related("invernada").order_by("-is_principal"),
+        )
+    )
+    if status == "abertas":
+        linhas = linhas.filter(is_pago=False)
+    elif status == "pagas":
+        linhas = linhas.filter(is_pago=True)
+    if q:
+        linhas = linhas.filter(pessoa__nome__icontains=q)
+
+    contexto = {
+        "mensalidade": mensalidade,
+        "linhas": linhas,
+        "resumo": _resumo(mensalidade),
+        "status": status,
+        "q": q,
+        "anterior": Mensalidade.objects.filter(competencia__lt=mensalidade.competencia).first(),
+        "proxima": Mensalidade.objects.filter(competencia__gt=mensalidade.competencia).last(),
+        "form_incluir": IncluirPessoaForm(mensalidade=mensalidade),
+        "faltando": dancarinos_ativos().exclude(mensalidades__mensalidade=mensalidade).count(),
+        "pendencias": pendencias_de_cadastro(),
+    }
+    return render(request, "mensalidades/lista.html", contexto)
+
+
+@require_POST
+def gerar(request):
+    try:
+        criadas = gerar_mensalidades()
+    except ErroMensalidade as erro:
+        messages.error(request, f"Não deu para gerar: {erro}")
+        return redirect("mensalidades:lista")
+    if criadas:
+        nomes = ", ".join(f"{m.competencia:%m/%Y}" for m in criadas)
+        messages.success(request, f"Mensalidade gerada: {nomes} 🎉")
+    else:
+        messages.success(request, "Tudo em dia, nada para gerar 👍")
+    return redirect("mensalidades:lista")
+
+
+@require_POST
+def incluir(request, pk):
+    mensalidade = get_object_or_404(Mensalidade, pk=pk)
+    form = IncluirPessoaForm(request.POST, mensalidade=mensalidade)
+    if form.is_valid():
+        try:
+            linha = incluir_pessoa(mensalidade, form.cleaned_data["pessoa"])
+            messages.success(request, f"{linha.pessoa} incluído(a) com {linha.valor:.2f} 💰")
+        except ErroMensalidade as erro:
+            messages.error(request, str(erro))
+    else:
+        messages.error(request, "Escolha uma pessoa.")
+    return redirect(_url_mes(mensalidade))
+
+
+@require_POST
+def incluir_todos(request, pk):
+    mensalidade = get_object_or_404(Mensalidade, pk=pk)
+    try:
+        novas = incluir_faltantes(mensalidade)
+    except ErroMensalidade as erro:
+        messages.error(request, f"Não deu: {erro}")
+        return redirect(_url_mes(mensalidade))
+    if novas:
+        messages.success(request, f"{len(novas)} dançarino(s) incluído(s) no mês 💃")
+    else:
+        messages.success(request, "Todos os dançarinos já estão neste mês 👍")
+    return redirect(_url_mes(mensalidade))
+
+
+def _url_mes(mensalidade):
+    c = mensalidade.competencia
+    return reverse("mensalidades:mes", args=[c.year, c.month])
+
+
+def _render_linha(request, linha, **extra):
+    contexto = {"linha": linha, "resumo": _resumo(linha.mensalidade), "oob": True, **extra}
+    return render(request, "mensalidades/_linha.html", contexto)
+
+
+def linha(request, pk):
+    linha = get_object_or_404(
+        MensalidadePessoa.objects.select_related("pessoa", "mensalidade"), pk=pk
+    )
+    return _render_linha(request, linha)
+
+
+def pagar(request, pk):
+    linha = get_object_or_404(
+        MensalidadePessoa.objects.select_related("pessoa", "mensalidade"), pk=pk
+    )
+    if request.method == "POST":
+        form = PagamentoForm(request.POST)
+        if form.is_valid():
+            linha.is_pago = True
+            linha.data_pagamento = form.cleaned_data["data_pagamento"]
+            linha.forma_pagamento = form.cleaned_data["forma_pagamento"]
+            linha.save()
+            resposta = _render_linha(request, linha, brilhar=True)
+            return avisar(resposta, f"{linha.pessoa.nome} pagou! 🎉", confete=True)
+    else:
+        form = PagamentoForm()
+    return _render_linha(request, linha, pagando=True, form=form)
+
+
+@require_POST
+def desfazer(request, pk):
+    linha = get_object_or_404(
+        MensalidadePessoa.objects.select_related("pessoa", "mensalidade"), pk=pk
+    )
+    linha.is_pago = False
+    linha.data_pagamento = None
+    linha.forma_pagamento = ""
+    linha.save()
+    return avisar(_render_linha(request, linha, brilhar=True), "Pagamento desfeito ↩️")
+
+
+class LinhaEditar(EditarView):
+    model = MensalidadePessoa
+    form_class = MensalidadePessoaForm
+    emoji = "💰"
+    mensagem_sucesso = "Mensalidade atualizada!"
+
+    def get_titulo(self):
+        return f"{self.object.pessoa} · {self.object.mensalidade}"
+
+    def get_success_url(self):
+        return _url_mes(self.object.mensalidade)
+
+
+class LinhaExcluir(ExcluirView):
+    model = MensalidadePessoa
+    emoji = "💰"
+
+    def get_success_url(self):
+        return _url_mes(self.object.mensalidade)
+
+
+class MensalidadeEditar(EditarView):
+    model = Mensalidade
+    form_class = MensalidadeForm
+    emoji = "📆"
+    mensagem_sucesso = "Mês atualizado!"
+
+    def get_titulo(self):
+        return f"Mensalidade de {self.object.competencia:%m/%Y}"
+
+    def get_success_url(self):
+        return _url_mes(self.object)
+
+
+class MensalidadeExcluir(ExcluirView):
+    model = Mensalidade
+    emoji = "📆"
+
+    def get_success_url(self):
+        return reverse("mensalidades:lista")

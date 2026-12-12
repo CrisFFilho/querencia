@@ -1,0 +1,27 @@
+{% load ctg %}
+{% with pessoa=item.pessoa falta=item.falta %}
+<li id="chamada-{{ pessoa.pk }}" class="cartao !p-3 sm:!p-4 {% if brilhar %}brilhar{% else %}surgir{% endif %} {% if falta %}!ring-2 {% if falta.is_avisou %}!ring-sky-200{% else %}!ring-rose-200{% endif %}{% endif %}" style="--i: {{ indice|default:0 }}">
+  <div class="flex flex-wrap items-center gap-3">
+    <span class="grid h-11 w-11 shrink-0 place-items-center rounded-2xl font-display font-bold ring-2 {{ pessoa.pk|avatar_cor }}">{{ pessoa.nome|iniciais }}</span>
+    <div class="min-w-0 flex-1">
+      <p class="truncate font-display text-lg font-semibold leading-tight">{{ pessoa.nome }}</p>
+      <p class="text-xs font-bold text-stone-400">{{ pessoa.idade }} anos</p>
+    </div>
+    <div class="grid w-full grid-cols-3 gap-1.5 sm:w-auto">
+      {% url 'ensaios:marcar' ensaio.pk pessoa.pk as url_marcar %}
+      <button hx-post="{{ url_marcar }}" hx-vals='{"estado": "presente"}' hx-target="closest li" hx-swap="outerHTML"
+              class="rounded-2xl px-3 py-2 text-sm font-extrabold transition active:scale-90 {% if not falta %}bg-emerald-500 text-white shadow-md shadow-emerald-500/30{% else %}bg-stone-100 text-stone-500 hover:bg-emerald-50{% endif %}">✅ Veio</button>
+      <button hx-post="{{ url_marcar }}" hx-vals='{"estado": "faltou"}' hx-target="closest li" hx-swap="outerHTML"
+              class="rounded-2xl px-3 py-2 text-sm font-extrabold transition active:scale-90 {% if falta and not falta.is_avisou %}bg-rose-500 text-white shadow-md shadow-rose-500/30{% else %}bg-stone-100 text-stone-500 hover:bg-rose-50{% endif %}">😢 Faltou</button>
+      <button hx-post="{{ url_marcar }}" hx-vals='{"estado": "avisou"}' hx-target="closest li" hx-swap="outerHTML"
+              class="rounded-2xl px-3 py-2 text-sm font-extrabold transition active:scale-90 {% if falta.is_avisou %}bg-sky-500 text-white shadow-md shadow-sky-500/30{% else %}bg-stone-100 text-stone-500 hover:bg-sky-50{% endif %}">📣 Avisou</button>
+    </div>
+  </div>
+  {% if falta %}
+    <input type="text" name="motivo" value="{{ falta.motivo }}" placeholder="✍️ Motivo da falta (opcional)"
+           hx-post="{% url 'ensaios:motivo' ensaio.pk pessoa.pk %}" hx-trigger="change" hx-swap="none"
+           class="campo mt-3 !py-2 text-sm">
+  {% endif %}
+</li>
+{% endwith %}
+{% if oob %}{% include "ensaios/_placar.html" %}{% endif %}
