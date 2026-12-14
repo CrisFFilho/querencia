@@ -452,7 +452,7 @@ No menu dá para escolher uma invernada (fica na sessão de quem está usando; "
 Roda no Django quando o backend liga e depois de hora em hora (serviço `agendador` do Docker Compose, comando `gerar_mensalidades`). Não é trigger de banco. Como ela só gera o que falta, rodar várias vezes não muda nada.
 
 ```
-para cada mês desde a última competência gerada até o mês atual:
+para cada mês desde a última competência gerada (até o mês atual) até o mês atual:
    └─ ainda não existe mensalidade com essa competencia?
         ├─ existe ──▶ não faz nada
         └─ não existe ──▶ numa transação só:
@@ -467,10 +467,12 @@ para cada mês desde a última competência gerada até o mês atual:
 - **Não fica pela metade.** Ou cria a mensalidade com todas as linhas, ou não cria nada.
 - **Servidor desligado por mais de um mês:** gera todos os meses que faltaram, com os dançarinos e os valores do momento da geração. A `data_limite` desses meses já vem vencida.
 - **Primeira execução:** sem nenhuma mensalidade gerada, a rotina começa pelo mês atual.
+- **Meses futuros não contam como "última competência".** Um mês gerado adiantado não faz a rotina pular os meses do meio.
 
 **Ações manuais pela tela, para casos excepcionais:**
 
 - gerar a mensalidade do mês agora;
+- gerar um mês específico pela faixa de meses da tela: um passado que faltou (gera só ele) ou um futuro, para quem paga adiantado (gera também os meses entre o atual e ele, para não ficar buraco);
 - incluir uma pessoa numa mensalidade já gerada, por exemplo um dançarino que entrou no dia 15;
 - incluir de uma vez todos os dançarinos ativos que ainda não estão no mês (útil na primeira vez que o sistema sobe, quando o mês é gerado antes de existir alguém cadastrado);
 - editar o valor de uma linha de `mensalidades_pessoa`.

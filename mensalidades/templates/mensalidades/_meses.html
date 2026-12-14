@@ -1,0 +1,27 @@
+{% load ctg %}
+{# Faixa de navegação: mês anterior/seguinte e os 12 meses do ano, com quanto já foi pago em cada um. #}
+{# Variáveis: competencia, mes_atual, mes_anterior, mes_seguinte, meses_do_ano #}
+<nav class="surgir mb-5 flex items-center gap-2" aria-label="Meses" style="--i: 1">
+  <a href="{% url 'mensalidades:mes' mes_anterior.year mes_anterior.month %}" class="btn-secundario btn-mini shrink-0" title="{{ mes_anterior|date:'F Y'|capfirst }}" aria-label="Mês anterior">‹</a>
+  <div class="flex min-w-0 flex-1 gap-1.5 overflow-x-auto pb-1 [scrollbar-width:thin]" data-meses>
+    {% for item in meses_do_ano %}
+      {% with c=item.competencia m=item.mensalidade %}
+      <a href="{% url 'mensalidades:mes' c.year c.month %}"
+         class="flex min-w-12 flex-1 flex-col items-center rounded-2xl px-1.5 py-1.5 text-center ring-2 transition hover:-translate-y-0.5
+                {% if c == competencia %}bg-amber-400 text-white shadow-lg ring-amber-400{% elif m %}bg-white ring-stone-200 hover:ring-amber-300{% else %}bg-stone-50 text-stone-400 ring-transparent hover:ring-stone-200{% endif %}"
+         {% if c == competencia %}aria-current="page" data-mes-escolhido{% endif %}
+         title="{{ c|date:'F Y'|capfirst }}{% if m %} · {{ m.pagas }}/{{ m.qtd }} pagas{% else %} · ainda não gerado{% endif %}">
+        <span class="font-display text-sm font-semibold capitalize">{{ c|date:"M" }}{% if c == mes_atual %} •{% endif %}</span>
+        {% if m %}
+          {% with p=m.pagas|porcentagem:m.qtd %}
+          <span class="text-[11px] font-extrabold {% if c == competencia %}text-white/90{% elif m.qtd and m.pagas == m.qtd %}text-emerald-600{% elif m.data_limite < hoje %}text-rose-600{% else %}text-amber-600{% endif %}">{% if m.qtd and m.pagas == m.qtd %}✅{% else %}{{ p }}%{% endif %}</span>
+          {% endwith %}
+        {% else %}
+          <span class="text-[11px] font-extrabold">—</span>
+        {% endif %}
+      </a>
+      {% endwith %}
+    {% endfor %}
+  </div>
+  <a href="{% url 'mensalidades:mes' mes_seguinte.year mes_seguinte.month %}" class="btn-secundario btn-mini shrink-0" title="{{ mes_seguinte|date:'F Y'|capfirst }}" aria-label="Próximo mês">›</a>
+</nav>

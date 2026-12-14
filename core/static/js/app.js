@@ -69,6 +69,10 @@ htmx.onLoad((raiz) => {
   animarContadores(raiz);
   raiz.querySelectorAll?.("#avisos .toast").forEach((t) => sumirDepois(t));
   if (raiz.querySelector?.("[data-confete]")) soltarConfete();
+  // Faixa de meses (Mensalidades): no celular ela rola de lado; centraliza o mês aberto.
+  const mes = raiz.querySelector?.("[data-mes-escolhido]");
+  const faixa = mes?.closest("[data-meses]");
+  if (faixa) faixa.scrollLeft = mes.offsetLeft - (faixa.clientWidth - mes.clientWidth) / 2;
 });
 
 document.body.addEventListener("toast", (e) => mostrarAviso(e.detail.texto, e.detail.tipo));

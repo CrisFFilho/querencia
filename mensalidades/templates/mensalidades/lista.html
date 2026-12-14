@@ -16,29 +16,38 @@
     <div class="surgir mb-3 rounded-3xl bg-orange-50 p-4 font-bold text-orange-800 ring-2 ring-orange-200" style="--i: {{ forloop.counter }}">⚠️ {{ aviso }}</div>
   {% endfor %}
 
+  {% include "mensalidades/_meses.html" %}
+
   {% if not mensalidade %}
-    <div class="surgir cartao py-14 text-center">
-      <div class="flutuar text-7xl">🐷</div>
-      <p class="mt-3 font-display text-2xl font-semibold">Nenhuma mensalidade gerada ainda</p>
+    {# Mês ainda não gerado: passado que faltou ou futuro, para quem paga adiantado #}
+    <div class="surgir cartao py-12 text-center" style="--i: 2">
+      <div class="flutuar text-7xl">{% if competencia > mes_atual %}🔮{% else %}🐷{% endif %}</div>
+      <p class="mt-3 font-display text-2xl font-semibold capitalize">{{ competencia|date:"F Y" }}</p>
       <p class="mx-auto max-w-md font-semibold text-stone-500">
-        A rotina gera sozinha todo mês. Antes, confira os valores de cada invernada em
-        <a href="{% url 'core:configuracoes' %}" class="link">Configurações</a>.
+        {% if nenhuma_gerada %}
+          Nenhuma mensalidade gerada ainda. A rotina gera sozinha todo mês; antes, confira os valores de cada invernada em
+          <a href="{% url 'core:configuracoes' %}" class="link">Configurações</a>.
+        {% elif competencia > mes_atual %}
+          Este mês ainda não foi gerado. Dá para gerar antes, para quem quer pagar adiantado.
+        {% else %}
+          Este mês não foi gerado.
+        {% endif %}
       </p>
-      <form method="post" action="{% url 'mensalidades:gerar' %}" class="mt-5">{% csrf_token %}
-        <button class="btn-primario">⚡ Gerar a mensalidade deste mês</button>
+      <form method="post" action="{% url 'mensalidades:gerar_mes' competencia.year competencia.month %}" class="mt-5">{% csrf_token %}
+        <button class="btn-primario">⚡ Gerar {{ competencia|date:"F"|lower }} de {{ competencia|date:"Y" }}</button>
       </form>
+      {% if tambem_gera %}<p class="mt-2 text-sm font-bold text-amber-700">Para não ficar buraco, gera junto: {% for m in tambem_gera %}{{ m|date:"F/Y"|lower }}{% if not forloop.last %}, {% endif %}{% endfor %}.</p>{% endif %}
+      <p class="mt-2 text-sm font-semibold text-stone-400">Entram os {{ qtd_dancarinos }} dançarino{{ qtd_dancarinos|pluralize }} ativo{{ qtd_dancarinos|pluralize }}, com os valores de hoje. Quem entrar depois pode ser incluído no mês.</p>
     </div>
   {% else %}
     {# Cabeçalho do mês #}
     <section class="surgir mb-6 overflow-hidden rounded-[2rem] bg-gradient-to-br from-yellow-400 via-amber-400 to-orange-400 p-5 text-white shadow-xl sm:p-7" style="--i: 1">
       <div class="mb-5 flex flex-wrap items-center justify-between gap-3">
         <div class="flex items-center gap-2">
-          {% if anterior %}<a href="{% url 'mensalidades:mes' anterior.competencia.year anterior.competencia.month %}" class="grid h-10 w-10 place-items-center rounded-2xl bg-white/25 text-xl font-bold transition hover:scale-110 hover:bg-white/40" title="Mês anterior">‹</a>{% endif %}
           <div>
             <h2 class="font-display text-3xl font-bold capitalize">{{ mensalidade.competencia|date:"F Y" }}</h2>
             <p class="font-bold text-white/90">Pagar até {{ mensalidade.data_limite|date:"d/m/Y" }}{% if resumo.is_vencida %} · já venceu{% endif %}{% if invernada_atual %} · {{ invernada_atual|inv_emoji }} só a {{ invernada_atual.descricao }}{% endif %}</p>
           </div>
-          {% if proxima %}<a href="{% url 'mensalidades:mes' proxima.competencia.year proxima.competencia.month %}" class="grid h-10 w-10 place-items-center rounded-2xl bg-white/25 text-xl font-bold transition hover:scale-110 hover:bg-white/40" title="Próximo mês">›</a>{% endif %}
         </div>
         <div class="flex gap-2">
           <a href="{% url 'mensalidades:editar' mensalidade.pk %}" class="rounded-2xl bg-white/25 px-3 py-2 font-bold transition hover:bg-white/40">✏️ Editar mês</a>

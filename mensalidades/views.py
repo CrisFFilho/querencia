@@ -3,9 +3,11 @@ from decimal import Decimal
 
 from django.contrib import messages
 from django.db.models import Count, Prefetch, Q, Sum
+from django.http import Http404
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
 from django.utils import timezone
+from django.utils.formats import date_format
 from django.views.decorators.http import require_POST
 
 from cadastro.models import PessoaInvernada
@@ -19,11 +21,14 @@ from .models import Mensalidade, MensalidadePessoa
 from .services import (
     ErroMensalidade,
     contar_faltantes,
+    dancarinos_ativos,
     gerar_mensalidades,
     incluir_faltantes,
     incluir_pessoa,
+    meses_ate,
     pendencias_de_cadastro,
 )
+from .services import gerar_mes as gerar_mes_service
 
 
 def _resumo(mensalidade, invernada=None):
@@ -53,16 +58,58 @@ def _resumo(mensalidade, invernada=None):
     }
 
 
+def _somar_mes(d: date, n: int) -> date:
+    mes = d.month - 1 + n
+    return date(d.year + mes // 12, mes % 12 + 1, 1)
+
+
+def _meses_do_ano(ano: int, invernada=None) -> list[dict]:
+    """Os 12 meses do ano para a faixa de navegação: gerado ou não, e quanto já foi pago."""
+    filtro = Q(linhas__invernada=invernada) if invernada else Q()
+    gerados = {
+        m.competencia.month: m
+        for m in Mensalidade.objects.filter(competencia__year=ano).annotate(
+            qtd=Count("linhas", filter=filtro),
+            pagas=Count("linhas", filter=filtro & Q(linhas__is_pago=True)),
+        )
+    }
+    return [{"competencia": date(ano, n, 1), "mensalidade": gerados.get(n)} for n in range(1, 13)]
+
+
+def _navegacao(competencia: date, invernada=None) -> dict:
+    hoje = timezone.localdate()
+    return {
+        "competencia": competencia,
+        "hoje": hoje,
+        "mes_atual": hoje.replace(day=1),
+        "mes_anterior": _somar_mes(competencia, -1),
+        "mes_seguinte": _somar_mes(competencia, 1),
+        "meses_do_ano": _meses_do_ano(competencia.year, invernada),
+    }
+
+
 def lista(request, ano=None, mes=None):
+    """Um mês: o da URL ou o atual. Mês que ainda não foi gerado mostra o botão de gerar."""
+    invernada = invernada_atual(request)
     if ano:
-        mensalidade = get_object_or_404(Mensalidade, competencia=date(ano, mes, 1))
+        try:
+            competencia = date(ano, mes, 1)
+        except ValueError:
+            raise Http404 from None
     else:
-        mensalidade = Mensalidade.objects.first()
+        competencia = timezone.localdate().replace(day=1)
+    mensalidade = Mensalidade.objects.filter(competencia=competencia).first()
 
     if mensalidade is None:
-        return render(request, "mensalidades/lista.html", {"pendencias": pendencias_de_cadastro()})
+        contexto = {
+            **_navegacao(competencia, invernada),
+            "pendencias": pendencias_de_cadastro(),
+            "nenhuma_gerada": not Mensalidade.objects.exists(),
+            "qtd_dancarinos": dancarinos_ativos().count(),
+            "tambem_gera": meses_ate(competencia)[:-1],
+        }
+        return render(request, "mensalidades/lista.html", contexto)
 
-    invernada = invernada_atual(request)
     status = request.GET.get("status", "todas")
     q = request.GET.get("q", "").strip()
     linhas = mensalidade.linhas.select_related(
@@ -88,8 +135,7 @@ def lista(request, ano=None, mes=None):
         "resumo": _resumo(mensalidade, invernada),
         "status": status,
         "q": q,
-        "anterior": Mensalidade.objects.filter(competencia__lt=mensalidade.competencia).first(),
-        "proxima": Mensalidade.objects.filter(competencia__gt=mensalidade.competencia).last(),
+        **_navegacao(competencia, invernada),
         "form_incluir": IncluirPessoaForm(mensalidade=mensalidade, invernada=invernada),
         "faltando": contar_faltantes(mensalidade, invernada),
         "pendencias": pendencias_de_cadastro(),
@@ -110,6 +156,30 @@ def gerar(request):
     else:
         messages.success(request, "Tudo em dia, nada para gerar 👍")
     return redirect("mensalidades:lista")
+
+
+@require_POST
+def gerar_mes(request, ano, mes):
+    """Gera um mês específico: um passado que faltou ou um futuro, para quem paga adiantado."""
+    try:
+        competencia = date(ano, mes, 1)
+    except ValueError:
+        raise Http404 from None
+    url = reverse("mensalidades:mes", args=[ano, mes])
+    try:
+        criadas = gerar_mes_service(competencia)
+    except ErroMensalidade as erro:
+        messages.error(request, f"Não deu para gerar: {erro}")
+        return redirect(url)
+    if not criadas:
+        nome = date_format(competencia, "F/Y").lower()
+        messages.success(request, f"A mensalidade de {nome} já existia 👍")
+    else:
+        nomes = " e ".join(date_format(m.competencia, "F/Y").lower() for m in criadas)
+        qtd = criadas[-1].linhas.count()
+        plural = "s" if qtd != 1 else ""
+        messages.success(request, f"Mensalidade de {nomes} gerada com {qtd} dançarino{plural} 🎉")
+    return redirect(url)
 
 
 @require_POST
