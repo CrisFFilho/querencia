@@ -14,3 +14,4 @@ htmlcov/
 .claude/settings.local.json
 .DS_Store
 Thumbs.db
+docker-compose.celular.yml

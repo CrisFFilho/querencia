@@ -97,3 +97,10 @@ document.addEventListener("click", async (e) => {
   }
   mostrarAviso("Copiado! É só colar no grupo 📋");
 });
+
+// App no celular: o service worker só mostra a página de "sem conexão" quando a rede cai.
+// O navegador só aceita service worker em endereço seguro (https ou localhost); pelo IP da rede
+// ele não registra, e tudo continua funcionando normalmente.
+if ("serviceWorker" in navigator && window.isSecureContext) {
+  window.addEventListener("load", () => navigator.serviceWorker.register("/sw.js").catch(() => {}));
+}
