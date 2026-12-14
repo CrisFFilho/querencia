@@ -10,6 +10,7 @@
 {% endblock %}
 
 {% block pagina %}
+<div id="devedores-conteudo">
   {% if grupos %}
     <div class="surgir mb-6 flex flex-wrap gap-2" style="--i: 1">
       <span class="chip bg-orange-100 text-orange-700 ring-orange-200">💸 {{ total|brl }} em atraso</span>
@@ -29,7 +30,7 @@
             {% for dev in grupo.devedores %}
               <li class="rounded-2xl bg-stone-50 p-4 ring-1 ring-stone-900/5" data-devedor>
                 <div class="flex flex-wrap items-start justify-between gap-3">
-                  <div class="min-w-0">
+                  <div class="min-w-0 flex-1">
                     <p class="font-display text-lg font-semibold text-stone-800">
                       {% if dev.pessoa %}<a href="{% url 'cadastro:detalhe' dev.pessoa.pk %}" class="hover:text-orange-600">{{ dev.nome }}</a>{% else %}{{ dev.nome }}{% endif %}
                       {% if dev.pessoa and not dev.pessoa.is_ativo %}<span class="chip bg-stone-100 text-stone-500 ring-stone-200">💤 inativo</span>{% endif %}
@@ -38,7 +39,12 @@
                     {% if not dev.telefone %}<p class="text-xs font-bold text-stone-400">📵 sem telefone no cadastro: no WhatsApp você escolhe o contato</p>{% endif %}
                     <ul class="mt-1 space-y-0.5 text-sm font-semibold text-stone-600">
                       {% for d in dev.dividas %}
-                        <li><a href="{{ d.url }}" class="hover:text-orange-600">{% if d.tipo == "mensalidade" %}💰{% else %}🧾{% endif %} {{ d.descricao }}</a> · <span class="text-stone-400">venceu {{ d.vencimento|date:"d/m" }}</span> · <strong>{{ d.valor|brl }}</strong></li>
+                        <li class="flex flex-wrap items-center gap-x-2 gap-y-1">
+                          <span><a href="{{ d.url }}" class="hover:text-orange-600">{% if d.tipo == "mensalidade" %}💰{% else %}🧾{% endif %} {{ d.descricao }}</a> · <span class="text-stone-400">venceu {{ d.vencimento|date:"d/m" }}</span> · <strong>{{ d.valor|brl }}</strong></span>
+                          <button type="button" hx-get="{% url 'cobrancas:devedores_pagar' d.tipo d.pk %}" hx-target="#pagar-{{ d.tipo }}-{{ d.pk }}"
+                                  class="rounded-lg bg-emerald-100 px-2 py-0.5 text-xs font-extrabold text-emerald-700 ring-1 ring-emerald-200 transition hover:bg-emerald-200 active:scale-95">💸 Pagou!</button>
+                          <div id="pagar-{{ d.tipo }}-{{ d.pk }}" class="w-full empty:hidden"></div>
+                        </li>
                       {% endfor %}
                     </ul>
                   </div>
@@ -72,4 +78,5 @@
   {% else %}
     {% include "core/_vazio.html" with emoji="🏅" texto="Ninguém está devendo. Tudo em dia, tchê!" %}
   {% endif %}
+</div>
 {% endblock %}

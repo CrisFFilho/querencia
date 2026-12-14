@@ -32,6 +32,7 @@ class Divida:
     vencimento: date
     url: str
     tipo: str  # "mensalidade" ou "parcela"
+    pk: int  # da linha da mensalidade ou da parcela (para dar baixa direto na lista)
 
 
 @dataclass
@@ -105,6 +106,7 @@ def _divida_mensalidade(linha: MensalidadePessoa) -> Divida:
         vencimento=linha.mensalidade.data_limite,
         url=reverse("mensalidades:mes", args=[competencia.year, competencia.month]),
         tipo="mensalidade",
+        pk=linha.pk,
     )
 
 
@@ -165,6 +167,7 @@ def devedores(hoje: date, invernada: Invernada | None = None) -> list[Grupo]:
                 vencimento=parcela.data_vencimento,
                 url=reverse("cobrancas:detalhe", args=[cobranca.pk]),
                 tipo="parcela",
+                pk=parcela.pk,
             )
         )
 

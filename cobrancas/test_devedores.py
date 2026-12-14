@@ -1,5 +1,6 @@
 """Quem está devendo: mensalidades e parcelas vencidas, por invernada, com mensagens prontas."""
 
+import json
 from datetime import date, timedelta
 from decimal import Decimal
 from urllib.parse import unquote
@@ -177,3 +178,88 @@ def test_botao_cobrar_na_lista_de_mensalidades(client, cenario):
     assert html.count("🟢 Cobrar") == 1  # só a do Beto, que está em aberto
     assert "https://wa.me/5551999991234?text=Oi%2C%20Beto%21" in html
     assert "Mensalidade de dezembro/2026" in unquote(html)
+
+
+# ---------------------------------------------------------------- "Pagou!" direto na lista
+
+
+def _url_pagar(tipo, pk):
+    return reverse("cobrancas:devedores_pagar", args=[tipo, pk])
+
+
+def test_pagou_abre_o_formulario_com_o_caixa_sugerido(client, cenario):
+    from caixas.models import Caixa
+
+    cx = Caixa.objects.create(nome="Sicredi Juvenil", invernada=cenario["juvenil"])
+    linha = cenario["mensalidade"].linhas.get(pessoa=cenario["beto"])
+    html = client.get(_url_pagar("mensalidade", linha.pk)).content.decode()
+    assert 'name="data_pagamento"' in html and 'name="forma_pagamento"' in html
+    assert f'value="{cx.pk}" selected' in html
+    assert f'hx-target="#pagar-mensalidade-{linha.pk}"' in html
+
+
+def test_pagou_mensalidade_lanca_no_caixa_e_atualiza_a_lista(client, cenario, monkeypatch):
+    from django.utils import timezone
+
+    from caixas.models import Caixa
+
+    monkeypatch.setattr(timezone, "localdate", lambda: cenario["depois"])
+    cx = Caixa.objects.create(nome="Sicredi Juvenil", invernada=cenario["juvenil"])
+    linha = cenario["mensalidade"].linhas.get(pessoa=cenario["beto"])
+    resposta = client.post(
+        _url_pagar("mensalidade", linha.pk),
+        {"caixa": cx.pk, "forma_pagamento": "PIX", "data_pagamento": "2026-12-11"},
+    )
+    linha.refresh_from_db()
+    assert linha.is_pago and linha.forma_pagamento == "PIX"
+    assert linha.data_pagamento == date(2026, 12, 11)
+    assert linha.lancamento.caixa == cx and linha.lancamento.valor == Decimal("30")
+    assert resposta["HX-Retarget"] == "#devedores-conteudo"
+    assert resposta["HX-Reselect"] == "#devedores-conteudo"
+    assert "Beto Souza pagou!" in resposta["HX-Trigger"]
+    html = resposta.content.decode()
+    assert 'id="devedores-conteudo"' in html
+    assert "Beto Souza" not in html and "Ana Lima" in html
+
+
+def test_pagou_parcela(client, cenario):
+    cobranca = Cobranca.objects.create(
+        pessoa=cenario["ana"], descricao="Pilcha", valor_total=Decimal("45")
+    )
+    parcela = _parcela(cobranca, 1, "45", cenario["depois"] - timedelta(days=3))
+    resposta = client.post(_url_pagar("parcela", parcela.pk), {"data_pagamento": "2026-12-12"})
+    parcela.refresh_from_db()
+    assert parcela.is_pago
+    assert "Ana Lima pagou a parcela 1!" in resposta["HX-Trigger"]
+
+
+def test_pagou_sem_data_mostra_o_erro_no_formulario(client, cenario):
+    linha = cenario["mensalidade"].linhas.get(pessoa=cenario["beto"])
+    resposta = client.post(_url_pagar("mensalidade", linha.pk), {"data_pagamento": ""})
+    linha.refresh_from_db()
+    assert not linha.is_pago
+    assert "HX-Retarget" not in resposta
+    assert "⚠️ Data" in resposta.content.decode()
+
+
+def test_pagou_o_que_ja_estava_pago_so_atualiza_a_lista(client, cenario):
+    linha = cenario["mensalidade"].linhas.get(pessoa=cenario["beto"])
+    linha.is_pago = True
+    linha.save()
+    resposta = client.get(_url_pagar("mensalidade", linha.pk))
+    assert resposta["HX-Retarget"] == "#devedores-conteudo"
+    assert "já estava paga" in json.loads(resposta["HX-Trigger"])["toast"]["texto"]
+
+
+def test_pagou_tipo_invalido(client, cenario):
+    assert client.get(_url_pagar("outra-coisa", 1)).status_code == 404
+
+
+def test_lista_traz_o_botao_pagou_de_cada_divida(client, cenario, monkeypatch):
+    from django.utils import timezone
+
+    monkeypatch.setattr(timezone, "localdate", lambda: cenario["depois"])
+    linha = cenario["mensalidade"].linhas.get(pessoa=cenario["beto"])
+    html = client.get(reverse("cobrancas:devedores")).content.decode()
+    assert f'hx-get="/cobrancas/devedores/mensalidade/{linha.pk}/pagar/"' in html
+    assert html.count("💸 Pagou!") == 2
