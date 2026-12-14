@@ -60,7 +60,7 @@
 
     {# Filtros #}
     <form method="get" class="surgir mb-4 flex flex-wrap items-center gap-2" style="--i: 2"
-          hx-get="{{ request.path }}" hx-target="#linhas" hx-select="#linhas" hx-swap="outerHTML" hx-push-url="true"
+          hx-get="{{ request.path }}" hx-target="#linhas" hx-select="#linhas" hx-swap="outerHTML" hx-replace-url="true"
           hx-trigger="input changed delay:300ms from:input[name=q], change">
       <label class="cursor-pointer"><input type="radio" name="status" value="todas" class="peer sr-only" {% if status == 'todas' %}checked{% endif %}><span class="opcao-chip">🌈 Todas</span></label>
       <label class="cursor-pointer"><input type="radio" name="status" value="abertas" class="peer sr-only" {% if status == 'abertas' %}checked{% endif %}><span class="opcao-chip">⏳ Em aberto</span></label>

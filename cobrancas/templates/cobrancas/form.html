@@ -3,7 +3,7 @@
 {% block emoji %}{{ emoji }}{% endblock %}
 {% block titulo_pagina %}{{ titulo }}{% endblock %}
 {% block subtitulo %}{{ subtitulo }}{% endblock %}
-{% block acoes %}{% if voltar_url %}<a href="{{ voltar_url }}" class="btn-secundario">← Voltar</a>{% endif %}{% endblock %}
+{% block acoes %}{% if voltar_url %}<a href="{{ voltar_url }}" data-voltar class="btn-secundario">← Voltar</a>{% endif %}{% endblock %}
 
 {% block pagina %}
   <form method="post" class="space-y-5">
@@ -40,7 +40,7 @@
 
     <div class="surgir flex flex-wrap gap-3" style="--i: 3">
       <button type="submit" class="btn-primario">💾 Salvar</button>
-      {% if voltar_url %}<a href="{{ voltar_url }}" class="btn-secundario">Cancelar</a>{% endif %}
+      {% if voltar_url %}<a href="{{ voltar_url }}" data-voltar class="btn-secundario">Cancelar</a>{% endif %}
     </div>
   </form>
 {% endblock %}

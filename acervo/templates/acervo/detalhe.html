@@ -3,7 +3,7 @@
 {% block titulo %}{{ pilcha.descricao }}{% endblock %}
 
 {% block conteudo %}
-  <a href="{% url 'acervo:lista' %}" class="surgir mb-4 inline-flex font-bold text-stone-500 hover:text-stone-800">← Pilchas</a>
+  <a href="{% url 'acervo:lista' %}" data-voltar class="surgir mb-4 inline-flex font-bold text-stone-500 hover:text-stone-800">← Pilchas</a>
 
   <section class="surgir relative mb-6 overflow-hidden rounded-[2rem] bg-gradient-to-br from-rose-400 via-pink-400 to-fuchsia-400 p-6 text-white shadow-xl sm:p-8">
     <div aria-hidden="true" class="flutuar absolute -right-4 -top-6 text-[8rem] opacity-25">👗</div>

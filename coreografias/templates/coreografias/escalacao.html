@@ -6,7 +6,7 @@
 {% block titulo_pagina %}{{ musica.descricao }}{% endblock %}
 {% block subtitulo %}Arraste os dançarinos do banco para o tablado. Para tirar, arraste de volta ou dê dois cliques.{% endblock %}
 {% block acoes %}
-  <a href="{% url 'coreografias:lista' %}" class="btn-secundario">← Músicas</a>
+  <a href="{% url 'coreografias:lista' %}" data-voltar class="btn-secundario">← Músicas</a>
   <a href="{% url 'coreografias:editar' musica.pk %}" class="btn-secundario">✏️ Editar música</a>
   <a href="{% url 'coreografias:excluir' musica.pk %}?voltar={{ request.path|urlencode }}" class="btn-secundario" title="Excluir música">🗑️</a>
 {% endblock %}

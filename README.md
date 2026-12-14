@@ -88,6 +88,7 @@ docs/          modelo de dados
 - **Caixas:** as regras (sugestão de caixa, ligação com os pagamentos, transferências, extrato) estão em `caixas/services.py`, e `caixas/sinais.py` mantém o lançamento em dia quando um pagamento muda. Testes em `caixas/tests.py`.
 - **Agenda de ensaios e aviso do WhatsApp:** estão em `ensaios/services.py` e têm testes em `ensaios/test_agenda.py`.
 - **Quem está devendo** (`/cobrancas/devedores/`): mensalidades e parcelas vencidas por invernada, com a mensagem de cobrança pronta (vai para o responsável financeiro, se houver). Regras em `cobrancas/devedores.py`, testes em `cobrancas/test_devedores.py`.
+- **Voltar para a tela anterior:** links com `data-voltar` (← Pessoas, Cancelar…) voltam para de onde a pessoa veio, com filtros e rolagem; ao voltar, a página é buscada de novo (sem cópia em cache). Filtros de lista usam `hx-replace-url`. Tudo em `core/static/js/voltar.js`.
 - **Extrato do caixa em Excel e PDF:** `caixas/exportar.py` (mês ou ano; o PDF é a página de impressão do navegador). Testes em `caixas/test_exportar.py`.
 - **Cores e emojis das invernadas:** estão em `core/visual.py`. São só apresentação e não vão para o banco.
 - **Seletor global de invernada:** fica em `core/invernada.py` (`invernada_atual(request)` e `por_pessoa(...)`); cada tela aplica o filtro na própria view. O que cada tela mostra está em [docs/modelo-de-dados.md](docs/modelo-de-dados.md#seletor-global-de-invernada).

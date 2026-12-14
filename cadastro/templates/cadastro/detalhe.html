@@ -3,7 +3,7 @@
 {% block titulo %}{{ pessoa.nome }}{% endblock %}
 
 {% block conteudo %}
-  <a href="{% url 'cadastro:lista' %}" class="surgir mb-4 inline-flex font-bold text-stone-500 hover:text-stone-800">← Pessoas</a>
+  <a href="{% url 'cadastro:lista' %}" data-voltar class="surgir mb-4 inline-flex font-bold text-stone-500 hover:text-stone-800">← Pessoas</a>
 
   {# Cartão principal #}
   <section class="surgir relative mb-6 overflow-hidden rounded-[2rem] bg-gradient-to-br from-emerald-400 via-teal-400 to-sky-400 p-6 text-white shadow-xl sm:p-8">

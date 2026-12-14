@@ -9,7 +9,7 @@
 {% block pagina %}
   <form method="get" class="surgir cartao mb-6 space-y-4" style="--i: 1"
         hx-get="{% url 'cadastro:lista' %}" hx-target="#resultado" hx-select="#resultado"
-        hx-swap="outerHTML" hx-push-url="true"
+        hx-swap="outerHTML" hx-replace-url="true"
         hx-trigger="input changed delay:300ms from:input[name=q], change">
     <div class="relative">
       <span class="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-xl">🔎</span>
