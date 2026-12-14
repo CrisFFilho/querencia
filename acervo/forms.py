@@ -32,10 +32,13 @@ class EmprestimoForm(EstiloModelForm):
             "observacao": forms.TextInput,
         }
 
-    def __init__(self, *args, pilcha=None, **kwargs):
+    def __init__(self, *args, pilcha=None, invernada=None, **kwargs):
         super().__init__(*args, **kwargs)
         self.instance.pilcha = pilcha
         self.fields["pessoa"].queryset = Pessoa.objects.ativos()
+        if invernada and not self.is_bound:
+            # Com o seletor ligado, a lista mostra só quem é da invernada.
+            self.fields["pessoa"].queryset = Pessoa.objects.ativos().da_invernada(invernada)
         self.fields["pessoa"].empty_label = "Com quem vai ficar?"
         self.fields["observacao"].widget.attrs["placeholder"] = "Observação (opcional)"
 

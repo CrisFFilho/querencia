@@ -7,17 +7,19 @@ from django.http import HttpResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse_lazy
 from django.utils import timezone
+from django.utils.http import url_has_allowed_host_and_scheme
 from django.views.decorators.http import require_POST
 
 from acervo.models import EmprestimoPilcha
 from cadastro.models import DANCARINO, Funcao, Invernada, Pessoa
 from cobrancas.models import Cobranca, Parcela
-from ensaios.models import Ensaio
+from ensaios.models import Ensaio, HorarioEnsaio
 from eventos.models import Evento
 from mensalidades.forms import ConfiguracaoMensalidadeForm, ValorMensalidadeForm
 from mensalidades.models import ConfiguracaoMensalidade, Mensalidade, ValorMensalidade
 from mensalidades.services import meses_pendentes, pendencias_de_cadastro
 
+from . import invernada as seletor
 from .forms import EstiloModelForm
 from .views_genericas import CriarView, EditarView, ExcluirView, avisar
 
@@ -34,12 +36,16 @@ def painel(request):
     agora = timezone.localtime()
     hoje = agora.date()
     saudacao, emoji_saudacao = _saudacao(agora)
+    invernada = seletor.invernada_atual(request)
 
-    ativos = Pessoa.objects.ativos()
+    ativos = Pessoa.objects.ativos().da_invernada(invernada)
     mensalidade = Mensalidade.objects.filter(competencia=hoje.replace(day=1)).first()
     resumo_mes = None
     if mensalidade:
-        dados = mensalidade.linhas.aggregate(
+        linhas = mensalidade.linhas.all()
+        if invernada:
+            linhas = linhas.filter(invernada=invernada)
+        dados = linhas.aggregate(
             qtd=Count("id"),
             pagas=Count("id", filter=Q(is_pago=True)),
             recebido=Sum("valor", filter=Q(is_pago=True)),
@@ -47,11 +53,30 @@ def painel(request):
         )
         resumo_mes = {**dados, "recebido": dados["recebido"] or Decimal("0")}
 
-    parcelas_abertas = Parcela.objects.filter(is_pago=False)
+    parcelas_abertas = seletor.por_pessoa(
+        Parcela.objects.filter(is_pago=False), invernada, "cobranca__pessoa"
+    )
+    cobrancas_abertas = seletor.por_pessoa(
+        Cobranca.objects.filter(parcelas__is_pago=False), invernada
+    )
     aniversariantes = sorted(
         ativos.filter(data_nascimento__month=hoje.month), key=lambda p: p.data_nascimento.day
     )
-    emprestadas = EmprestimoPilcha.objects.filter(data_devolucao__isnull=True)
+    emprestadas = seletor.por_pessoa(
+        EmprestimoPilcha.objects.filter(data_devolucao__isnull=True), invernada
+    )
+    ensaios = Ensaio.objects.select_related("invernada").annotate(
+        total_faltas=Count("faltas"),
+        faltas_avisadas=Count("faltas", filter=Q(faltas__is_avisou=True)),
+    )
+    if invernada:
+        ensaios = ensaios.filter(invernada=invernada)
+    proximo_ensaio = (
+        ensaios.filter(data__gte=hoje, is_realizado=True)
+        .exclude(data=hoje, horario__lt=agora.time())  # o de hoje que já passou não é "próximo"
+        .order_by("data", "horario", "invernada_id")
+        .first()
+    )
 
     contexto = {
         "saudacao": saudacao,
@@ -64,7 +89,7 @@ def painel(request):
         "mes_pendente": bool(meses_pendentes(hoje)),
         "pendencias": pendencias_de_cadastro(),
         "a_receber": parcelas_abertas.aggregate(t=Sum("valor"))["t"] or Decimal("0"),
-        "cobrancas_abertas": Cobranca.objects.filter(parcelas__is_pago=False).distinct().count(),
+        "cobrancas_abertas": cobrancas_abertas.distinct().count(),
         "pilchas_emprestadas": emprestadas.count(),
         "pilchas_atrasadas": emprestadas.filter(data_devolucao_prevista__lt=hoje).count(),
         "invernadas": Invernada.objects.annotate(
@@ -75,11 +100,30 @@ def painel(request):
         "proximos_eventos": Evento.objects.filter(data_inicio__gte=hoje).order_by("data_inicio")[
             :3
         ],
-        "ultimos_ensaios": Ensaio.objects.select_related("invernada").annotate(
-            total_faltas=Count("faltas")
-        )[:4],
+        "ultimos_ensaios": ensaios.filter(data__lte=hoje)[:4],
+        "proximo_ensaio": proximo_ensaio,
     }
     return render(request, "core/painel.html", contexto)
+
+
+# ---------------------------------------------------------------- Seletor de invernada
+
+
+@require_POST
+def escolher_invernada(request):
+    """Troca a invernada do seletor global ("" = todas) e recarrega a tela onde a pessoa estava."""
+    pk = request.POST.get("invernada", "")
+    escolhida = Invernada.objects.filter(pk=pk).first() if pk.isdigit() else None
+    seletor.escolher(request, escolhida)
+    if request.htmx:
+        resposta = HttpResponse(status=204)
+        resposta["HX-Refresh"] = "true"
+        return resposta
+    voltar = request.POST.get("voltar") or request.headers.get("referer", "")
+    seguro = url_has_allowed_host_and_scheme(
+        voltar, allowed_hosts={request.get_host()}, require_https=request.is_secure()
+    )
+    return redirect(voltar if seguro else "core:painel")
 
 
 # ---------------------------------------------------------------- Configurações
@@ -90,7 +134,13 @@ def configuracoes(request):
     linhas_valor = [
         {"invernada": inv, "valor": valores.get(inv.pk)} for inv in Invernada.objects.all()
     ]
+    horarios = list(HorarioEnsaio.objects.all())
+    horarios_por_invernada = [
+        {"invernada": inv, "horarios": [h for h in horarios if h.invernada_id == inv.pk]}
+        for inv in Invernada.objects.all()
+    ]
     contexto = {
+        "horarios_por_invernada": horarios_por_invernada,
         "form_config": ConfiguracaoMensalidadeForm(instance=ConfiguracaoMensalidade.carregar()),
         "linhas_valor": linhas_valor,
         "funcoes": Funcao.objects.annotate(total=Count("pessoas", distinct=True)),

@@ -102,6 +102,18 @@ class MensalidadePessoa(models.Model):
     mensalidade = models.ForeignKey(
         Mensalidade, on_delete=models.CASCADE, db_column="id_mensalidade", related_name="linhas"
     )
+    # Guardada na geração (não segue o cadastro): se a pessoa trocar de invernada depois,
+    # os meses antigos continuam com quem cobrava na época.
+    invernada = models.ForeignKey(
+        Invernada,
+        verbose_name="invernada que cobra",
+        on_delete=models.PROTECT,
+        null=True,
+        blank=True,
+        db_column="id_invernada",
+        related_name="mensalidades_pessoa",
+        help_text="A do valor que a pessoa paga. O coordenador dela cuida dessa cobrança.",
+    )
     # blank=True: se vier vazio, o valor é calculado pelas regras ao salvar.
     valor = models.DecimalField(max_digits=10, decimal_places=2, blank=True)
     is_pago = models.BooleanField("pago", default=False)
@@ -128,10 +140,13 @@ class MensalidadePessoa(models.Model):
         return f"{self.pessoa} · {self.mensalidade}"
 
     def save(self, *args, **kwargs):
-        if self.valor is None:
-            from .services import calcular_valor
+        from .services import calcular, invernada_que_cobra
 
-            self.valor = calcular_valor(self.pessoa)
+        if self.valor is None:
+            self.valor, invernada_id = calcular(self.pessoa)
+            self.invernada_id = self.invernada_id or invernada_id
+        elif self.invernada_id is None:
+            self.invernada_id = invernada_que_cobra(self.pessoa)
         super().save(*args, **kwargs)
 
     @property

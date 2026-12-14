@@ -2,20 +2,24 @@ from django import forms
 from django.utils import timezone
 
 from cadastro.models import Pessoa
+from caixas.forms import CaixaDoPagamentoMixin
 from core.forms import EstiloForm, EstiloModelForm
 
 from .models import ConfiguracaoMensalidade, Mensalidade, MensalidadePessoa, ValorMensalidade
 
 
-class MensalidadePessoaForm(EstiloModelForm):
+class MensalidadePessoaForm(CaixaDoPagamentoMixin, EstiloModelForm):
     class Meta:
         model = MensalidadePessoa
-        fields = ["valor", "is_pago", "data_pagamento", "forma_pagamento"]
+        fields = ["valor", "invernada", "is_pago", "data_pagamento", "forma_pagamento"]
         widgets = {"data_pagamento": forms.DateInput}
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
         self.fields["valor"].required = True
+        self.fields["invernada"].required = True
+        self.fields["invernada"].empty_label = "Escolha a invernada"
+        self.montar_caixa()
 
     def clean(self):
         dados = super().clean()
@@ -37,10 +41,12 @@ class MensalidadeForm(EstiloModelForm):
 class IncluirPessoaForm(EstiloForm):
     pessoa = forms.ModelChoiceField(Pessoa.objects.none(), empty_label="Escolha a pessoa")
 
-    def __init__(self, *args, mensalidade=None, **kwargs):
+    def __init__(self, *args, mensalidade=None, invernada=None, **kwargs):
         super().__init__(*args, **kwargs)
-        self.fields["pessoa"].queryset = Pessoa.objects.ativos().exclude(
-            mensalidades__mensalidade=mensalidade
+        self.fields["pessoa"].queryset = (
+            Pessoa.objects.ativos()
+            .da_invernada(invernada)
+            .exclude(mensalidades__mensalidade=mensalidade)
         )
 
 

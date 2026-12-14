@@ -1,0 +1,5 @@
+{# Aviso pronto para o grupo da invernada: copiar ou abrir direto no WhatsApp. Variáveis: ensaio, aviso #}
+<details class="surgir cartao mb-5 !p-4" {% if ensaio.is_futuro %}open{% endif %}>
+  <summary class="cursor-pointer list-none font-display text-lg font-semibold text-emerald-700">💬 Aviso para o grupo do WhatsApp</summary>
+  {% include "ensaios/_aviso_conteudo.html" with oob=False %}
+</details>

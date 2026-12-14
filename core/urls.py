@@ -6,6 +6,7 @@ app_name = "core"
 
 urlpatterns = [
     path("", views.painel, name="painel"),
+    path("invernada/", views.escolher_invernada, name="invernada"),
     path("configuracoes/", views.configuracoes, name="configuracoes"),
     path("configuracoes/mensalidade/", views.config_salvar, name="config_salvar"),
     path("configuracoes/valor/<int:invernada_pk>/", views.valor_salvar, name="valor_salvar"),

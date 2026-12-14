@@ -7,7 +7,7 @@
 {% block subtitulo %}Arraste os dançarinos do banco para o tablado. Para tirar, arraste de volta ou dê dois cliques.{% endblock %}
 {% block acoes %}
   <a href="{% url 'coreografias:lista' %}" class="btn-secundario">← Músicas</a>
-  <a href="{% url 'coreografias:editar' musica.pk %}" class="btn-secundario">✏️ Renomear música</a>
+  <a href="{% url 'coreografias:editar' musica.pk %}" class="btn-secundario">✏️ Editar música</a>
   <a href="{% url 'coreografias:excluir' musica.pk %}?voltar={{ request.path|urlencode }}" class="btn-secundario" title="Excluir música">🗑️</a>
 {% endblock %}
 
@@ -109,9 +109,9 @@
       </div>
       {% if invernadas %}
         <div class="mb-4 flex flex-wrap gap-1.5">
-          <label class="cursor-pointer"><input type="radio" name="filtro_banco" value="" data-filtro-banco class="peer sr-only" checked><span class="opcao-chip !px-2.5 !py-1 !text-xs">🌈 Todas</span></label>
+          <label class="cursor-pointer"><input type="radio" name="filtro_banco" value="" data-filtro-banco class="peer sr-only" {% if not filtro_banco %}checked{% endif %}><span class="opcao-chip !px-2.5 !py-1 !text-xs">🌈 Todas</span></label>
           {% for inv in invernadas %}
-            <label class="cursor-pointer"><input type="radio" name="filtro_banco" value="{{ inv.pk }}" data-filtro-banco class="peer sr-only"><span class="opcao-chip !px-2.5 !py-1 !text-xs">{{ inv|inv_emoji }} {{ inv.descricao }}</span></label>
+            <label class="cursor-pointer"><input type="radio" name="filtro_banco" value="{{ inv.pk }}" data-filtro-banco class="peer sr-only" {% if filtro_banco == inv.pk %}checked{% endif %}><span class="opcao-chip !px-2.5 !py-1 !text-xs">{{ inv|inv_emoji }} {{ inv.descricao }}</span></label>
           {% endfor %}
         </div>
       {% endif %}

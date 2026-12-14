@@ -7,12 +7,14 @@
       <p class="truncate font-display text-lg font-semibold leading-tight">{{ pessoa.nome }}</p>
       <p class="text-xs font-bold text-stone-400">{{ pessoa.idade }} anos</p>
     </div>
-    <div class="grid w-full grid-cols-3 gap-1.5 sm:w-auto">
+    <div class="grid w-full {% if ensaio.is_futuro %}grid-cols-2{% else %}grid-cols-3{% endif %} gap-1.5 sm:w-auto">
       {% url 'ensaios:marcar' ensaio.pk pessoa.pk as url_marcar %}
       <button hx-post="{{ url_marcar }}" hx-vals='{"estado": "presente"}' hx-target="closest li" hx-swap="outerHTML"
-              class="rounded-2xl px-3 py-2 text-sm font-extrabold transition active:scale-90 {% if not falta %}bg-emerald-500 text-white shadow-md shadow-emerald-500/30{% else %}bg-stone-100 text-stone-500 hover:bg-emerald-50{% endif %}">✅ Veio</button>
+              class="rounded-2xl px-3 py-2 text-sm font-extrabold transition active:scale-90 {% if not falta %}bg-emerald-500 text-white shadow-md shadow-emerald-500/30{% else %}bg-stone-100 text-stone-500 hover:bg-emerald-50{% endif %}">{% if ensaio.is_futuro %}✅ Vai{% else %}✅ Veio{% endif %}</button>
+      {% if not ensaio.is_futuro %}
       <button hx-post="{{ url_marcar }}" hx-vals='{"estado": "faltou"}' hx-target="closest li" hx-swap="outerHTML"
               class="rounded-2xl px-3 py-2 text-sm font-extrabold transition active:scale-90 {% if falta and not falta.is_avisou %}bg-rose-500 text-white shadow-md shadow-rose-500/30{% else %}bg-stone-100 text-stone-500 hover:bg-rose-50{% endif %}">😢 Faltou</button>
+      {% endif %}
       <button hx-post="{{ url_marcar }}" hx-vals='{"estado": "avisou"}' hx-target="closest li" hx-swap="outerHTML"
               class="rounded-2xl px-3 py-2 text-sm font-extrabold transition active:scale-90 {% if falta.is_avisou %}bg-sky-500 text-white shadow-md shadow-sky-500/30{% else %}bg-stone-100 text-stone-500 hover:bg-sky-50{% endif %}">📣 Avisou</button>
     </div>
@@ -24,4 +26,5 @@
   {% endif %}
 </li>
 {% endwith %}
-{% if oob %}{% include "ensaios/_placar.html" %}{% endif %}
+{% if oob and not ensaio.is_futuro %}{% include "ensaios/_placar.html" %}{% endif %}
+{% if oob %}{% include "ensaios/_aviso_conteudo.html" %}{% endif %}

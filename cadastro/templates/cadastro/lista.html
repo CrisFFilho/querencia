@@ -3,7 +3,7 @@
 {% block titulo_aba %}Pessoas{% endblock %}
 {% block emoji %}🤠{% endblock %}
 {% block titulo_pagina %}Pessoas{% endblock %}
-{% block subtitulo %}{{ total_ativos }} pessoa{{ total_ativos|pluralize }} ativa{{ total_ativos|pluralize }} no galpão{% endblock %}
+{% block subtitulo %}{{ total_ativos }} pessoa{{ total_ativos|pluralize }} ativa{{ total_ativos|pluralize }} {% if invernada_atual %}na {{ invernada_atual.descricao }}{% else %}no galpão{% endif %}{% endblock %}
 {% block acoes %}<a href="{% url 'cadastro:criar' %}" class="btn-primario">➕ Nova pessoa</a>{% endblock %}
 
 {% block pagina %}
@@ -14,15 +14,6 @@
     <div class="relative">
       <span class="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-xl">🔎</span>
       <input type="search" name="q" value="{{ q }}" placeholder="Buscar por nome ou CPF…" class="campo pl-12" autocomplete="off">
-    </div>
-    <div class="flex flex-wrap gap-2">
-      <label class="cursor-pointer"><input type="radio" name="invernada" value="" class="peer sr-only" {% if not invernada_id %}checked{% endif %}><span class="opcao-chip">🌈 Todas</span></label>
-      {% for inv in invernadas %}
-        <label class="cursor-pointer">
-          <input type="radio" name="invernada" value="{{ inv.pk }}" class="peer sr-only" {% if invernada_id == inv.pk|stringformat:'s' %}checked{% endif %}>
-          <span class="opcao-chip">{{ inv|inv_emoji }} {{ inv.descricao }} <span class="opacity-60">{{ inv.total }}</span></span>
-        </label>
-      {% endfor %}
     </div>
     <div class="grid gap-3 sm:grid-cols-2">
       <select name="funcao" class="campo">

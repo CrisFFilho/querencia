@@ -1,20 +1,36 @@
 from django.contrib import messages
-from django.db.models import Count
+from django.db.models import Count, OuterRef, Q, Subquery
+from django.db.models.functions import Coalesce
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse, reverse_lazy
 from django.utils import timezone
 from django.views.decorators.http import require_POST
 
 from cadastro.models import Pessoa
+from core.invernada import invernada_atual
 from core.views_genericas import CriarView, EditarView, ExcluirView
 
 from .forms import EventoForm, InvernadaInteiraForm, ParticipanteForm
 from .models import Evento, PessoaEvento
 
 
+def _da_invernada(participantes, invernada):
+    """Quem foi pela invernada ou, sem invernada marcada, quem está nela."""
+    if invernada is None:
+        return participantes
+    return participantes.filter(
+        Q(invernada=invernada)
+        | Q(invernada__isnull=True, pessoa__in=Pessoa.objects.da_invernada(invernada))
+    )
+
+
 def lista(request):
+    # Eventos são do CTG inteiro: aparecem todos. Com o seletor, a contagem é só da invernada.
     hoje = timezone.localdate()
-    eventos = Evento.objects.annotate(total=Count("pessoas_evento"))
+    invernada = invernada_atual(request)
+    participacoes = _da_invernada(PessoaEvento.objects.filter(evento=OuterRef("pk")), invernada)
+    total = participacoes.values("evento").annotate(n=Count("pk")).values("n")
+    eventos = Evento.objects.annotate(total=Coalesce(Subquery(total), 0))
     return render(
         request,
         "eventos/lista.html",
@@ -28,15 +44,17 @@ def lista(request):
 
 def detalhe(request, pk):
     evento = get_object_or_404(Evento, pk=pk)
-    participantes = evento.pessoas_evento.select_related("pessoa", "invernada")
+    invernada = invernada_atual(request)
+    todos = evento.pessoas_evento.select_related("pessoa", "invernada")
     return render(
         request,
         "eventos/detalhe.html",
         {
             "evento": evento,
-            "participantes": participantes,
-            "form": ParticipanteForm(evento=evento),
-            "form_invernada": InvernadaInteiraForm(),
+            "participantes": _da_invernada(todos, invernada),
+            "total_geral": todos.count(),
+            "form": ParticipanteForm(evento=evento, invernada=invernada),
+            "form_invernada": InvernadaInteiraForm(initial={"invernada": invernada}),
             "dias_faltando": (evento.data_inicio - timezone.localdate()).days,
         },
     )

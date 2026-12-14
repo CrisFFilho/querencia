@@ -3,7 +3,7 @@
 {% block titulo_aba %}Pilchas{% endblock %}
 {% block emoji %}👗{% endblock %}
 {% block titulo_pagina %}Acervo de pilchas{% endblock %}
-{% block subtitulo %}{{ total }} peça{{ total|pluralize }} · {{ total_emprestadas }} emprestada{{ total_emprestadas|pluralize }}{% endblock %}
+{% block subtitulo %}{{ total }} peça{{ total|pluralize }} · {{ total_emprestadas }} emprestada{{ total_emprestadas|pluralize }}{% if invernada_atual %} para a {{ invernada_atual.descricao }}{% endif %}{% endblock %}
 {% block acoes %}<a href="{% url 'acervo:criar' %}" class="btn-primario">➕ Nova pilcha</a>{% endblock %}
 
 {% block pagina %}

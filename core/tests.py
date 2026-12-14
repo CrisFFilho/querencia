@@ -7,6 +7,8 @@ import pytest
 from django.urls import reverse
 
 from acervo.models import EmprestimoPilcha, Pilcha
+from caixas.models import Caixa, Lancamento
+from caixas.services import sincronizar, transferir
 from cobrancas.models import Cobranca, Parcela
 from ensaios.models import Ensaio, Falta
 from eventos.models import Evento, PessoaEvento
@@ -33,11 +35,21 @@ def dados(invernadas, criar_dancarino):
     PessoaEvento.objects.create(evento=evento, pessoa=joao, invernada=invernadas["juvenil"])
     pilcha = Pilcha.objects.create(descricao="Vestido azul")
     EmprestimoPilcha.objects.create(pilcha=pilcha, pessoa=joao)
+    caixa = Caixa.objects.create(nome="Sicredi", invernada=invernadas["juvenil"])
+    geral = Caixa.objects.create(nome="Caixinha", tipo="DINHEIRO")
+    Lancamento.objects.create(caixa=caixa, tipo="SAIDA", valor=Decimal("12"), descricao="Erva")
+    transferir(caixa, geral, Decimal("5"), hoje)
+    linha.is_pago, linha.data_pagamento = True, hoje
+    linha.save()
+    lancamento = sincronizar(linha, caixa)
     return locals()
 
 
-def test_todas_as_telas_abrem(client, dados):
+@pytest.mark.parametrize("com_seletor", [False, True], ids=["todas", "so-juvenil"])
+def test_todas_as_telas_abrem(client, dados, com_seletor):
     d = dados
+    if com_seletor:
+        client.post(reverse("core:invernada"), {"invernada": d["invernadas"]["juvenil"].pk})
     competencia = d["mensalidade"].competencia
     urls = [
         reverse("core:painel"),
@@ -69,6 +81,18 @@ def test_todas_as_telas_abrem(client, dados):
         reverse("acervo:lista") + "?situacao=emprestadas",
         reverse("acervo:criar"),
         reverse("acervo:detalhe", args=[d["pilcha"].pk]),
+        reverse("coreografias:lista"),
+        reverse("coreografias:criar"),
+        reverse("caixas:lista"),
+        reverse("caixas:criar"),
+        reverse("caixas:transferir"),
+        reverse("caixas:detalhe", args=[d["caixa"].pk]),
+        reverse("caixas:detalhe", args=[d["caixa"].pk]) + "?mes=2020-01",
+        reverse("caixas:detalhe", args=[d["caixa"].pk]) + "?mes=lixo",
+        reverse("caixas:editar", args=[d["caixa"].pk]),
+        reverse("caixas:excluir", args=[d["geral"].pk]),
+        reverse("caixas:lancamento_criar") + f"?caixa={d['caixa'].pk}&tipo=ENTRADA",
+        reverse("mensalidades:linha_editar", args=[d["linha"].pk]) + "?de-novo",
     ]
     for url in urls:
         resposta = client.get(url)
@@ -79,10 +103,15 @@ def test_pagar_mensalidade_pela_tela(client, dados):
     linha = dados["linha"]
     resposta = client.post(
         reverse("mensalidades:pagar", args=[linha.pk]),
-        {"forma_pagamento": "PIX", "data_pagamento": date.today().isoformat()},
+        {
+            "caixa": dados["geral"].pk,
+            "forma_pagamento": "PIX",
+            "data_pagamento": date.today().isoformat(),
+        },
     )
     assert resposta.status_code == 200
     assert "confete" in resposta["HX-Trigger"]
+    assert Lancamento.objects.get(mensalidade_pessoa=linha).caixa == dados["geral"]
     linha.refresh_from_db()
     assert linha.is_pago and linha.forma_pagamento == "PIX"
 

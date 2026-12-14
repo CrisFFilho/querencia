@@ -30,7 +30,9 @@ class PessoaForm(EstiloModelForm):
     funcoes_sel = forms.ModelMultipleChoiceField(
         label="Funções",
         queryset=Funcao.objects.all(),
-        widget=forms.CheckboxSelectMultiple,
+        widget=forms.SelectMultiple(
+            attrs={"data-placeholder": "Escolha as funções (digite para buscar)…"}
+        ),
         required=False,
     )
     invernadas_sel = _InvernadaComEmoji(

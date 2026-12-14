@@ -81,3 +81,19 @@ document.addEventListener("click", (e) => {
   if (e.target.closest("[data-abrir-menu]")) gaveta.classList.remove("hidden");
   else if (e.target.closest("[data-fechar-menu]")) gaveta.classList.add("hidden");
 });
+
+// Copiar um texto pronto: <button data-copiar="#id-do-campo">. No celular, pelo IP da rede, o
+// navegador não libera a área de transferência moderna; aí vai pelo jeito antigo (selecionar e copiar).
+document.addEventListener("click", async (e) => {
+  const botao = e.target.closest?.("[data-copiar]");
+  if (!botao) return;
+  const campo = document.querySelector(botao.dataset.copiar);
+  if (!campo) return;
+  try {
+    await navigator.clipboard.writeText(campo.value);
+  } catch {
+    campo.select();
+    document.execCommand("copy");
+  }
+  mostrarAviso("Copiado! É só colar no grupo 📋");
+});

@@ -4,13 +4,22 @@ from django.db.models import Q
 from simple_history.models import HistoricalRecords
 from simple_history.utils import bulk_create_with_history
 
-from cadastro.models import Pessoa
+from cadastro.models import Invernada, Pessoa
 
 DENTRO_DO_TABLADO = [MinValueValidator(0), MaxValueValidator(100)]
 
 
 class Musica(models.Model):
     descricao = models.CharField("descrição", max_length=150)
+    invernada = models.ForeignKey(
+        Invernada,
+        on_delete=models.PROTECT,
+        null=True,
+        blank=True,
+        db_column="id_invernada",
+        related_name="musicas",
+        help_text="Deixe em branco se a música é de mais de uma invernada.",
+    )
     history = HistoricalRecords(table_name="musicas_historico")
 
     class Meta:

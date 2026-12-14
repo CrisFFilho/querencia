@@ -1,5 +1,5 @@
 {% extends "core/pagina.html" %}
-{% load l10n %}
+{% load ctg l10n %}
 {% block titulo_aba %}Coreografias{% endblock %}
 {% block emoji %}🎶{% endblock %}
 {% block titulo_pagina %}Coreografias{% endblock %}
@@ -21,6 +21,7 @@
           <span class="grid h-12 w-12 shrink-0 place-items-center rounded-2xl bg-fuchsia-100 text-2xl ring-2 ring-fuchsia-200 transition group-hover:rotate-6 group-hover:scale-110">🎶</span>
           <div class="min-w-0">
             <h2 class="truncate font-display text-lg font-semibold">{{ m.descricao }}</h2>
+            {% if m.invernada %}<span class="chip {{ m.invernada|inv_cor }}">{{ m.invernada|inv_emoji }} {{ m.invernada.descricao }}</span>{% endif %}
             <p class="text-sm font-semibold text-stone-500">🎬 {{ m.total_momentos }} momento{{ m.total_momentos|pluralize }} · {% with n=m.primeiro.posicoes.all|length %}{% if n %}{{ n }} no tablado{% else %}tablado vazio{% endif %}{% endwith %}</p>
           </div>
         </div>

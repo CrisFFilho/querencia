@@ -8,6 +8,7 @@ from django.urls import reverse, reverse_lazy
 from django.views.decorators.http import require_POST
 
 from cadastro.models import Invernada, Pessoa, PessoaInvernada
+from core.invernada import invernada_atual
 from core.views_genericas import CriarView, EditarView, ExcluirView
 
 from .forms import MomentoForm, MusicaForm
@@ -59,9 +60,15 @@ def lista(request):
     primeiro = Momento.objects.order_by("ordem", "id").prefetch_related(
         Prefetch("posicoes", queryset=Posicao.objects.select_related("pessoa"))
     )
-    musicas = Musica.objects.annotate(total_momentos=Count("momentos")).prefetch_related(
-        Prefetch("momentos", queryset=primeiro)
+    musicas = (
+        Musica.objects.select_related("invernada")
+        .annotate(total_momentos=Count("momentos"))
+        .prefetch_related(Prefetch("momentos", queryset=primeiro))
     )
+    invernada = invernada_atual(request)
+    if invernada:
+        # As da invernada e as que são de mais de uma (sem invernada marcada).
+        musicas = musicas.filter(Q(invernada=invernada) | Q(invernada__isnull=True))
     for m in musicas:
         m.primeiro = next(iter(m.momentos.all()), None)
     return render(request, "coreografias/lista.html", {"musicas": musicas})
@@ -87,6 +94,8 @@ def escalacao(request, pk):
     tablado = [(p, no_tablado[p.pk]) for p in pessoas if p.pk in no_tablado]
     banco = [p for p in pessoas if p.pk not in no_tablado]
     ids_com_gente = {int(i) for p in pessoas for i in p.ids_invernadas.split()}
+    # O banco já abre filtrado: pela invernada da música ou, se ela não tiver, pela do seletor.
+    sugerida = musica.invernada_id or getattr(invernada_atual(request), "pk", None)
 
     dados = {
         "atual": atual.pk,
@@ -110,6 +119,7 @@ def escalacao(request, pk):
             "tablado": tablado,
             "banco": banco,
             "invernadas": Invernada.objects.filter(pk__in=ids_com_gente),
+            "filtro_banco": sugerida if sugerida in ids_com_gente else None,
             "colunas": colunas,
             "centros": " ".join(str(c["centro"]) for c in colunas),
             "lateral": float(LATERAL),
@@ -193,6 +203,9 @@ class MusicaCriar(CriarView):
     subtitulo = "Depois é só arrastar os dançarinos para o tablado."
     mensagem_sucesso = "Música criada! Hora de montar o tablado 🎶"
     success_url = reverse_lazy("coreografias:lista")
+
+    def get_initial(self):
+        return {**super().get_initial(), "invernada": invernada_atual(self.request)}
 
     def get_success_url(self):
         return reverse("coreografias:escalacao", args=[self.object.pk])

@@ -46,12 +46,12 @@ services:
       migrate:
         condition: service_completed_successfully
 
-  # Rotina das mensalidades: roda ao subir e depois de hora em hora.
-  # Só gera o que falta, então rodar várias vezes não duplica nada.
+  # Rotinas: mensalidades e agenda de ensaios. Rodam ao subir e depois de hora em hora.
+  # Só criam o que falta, então rodar várias vezes não duplica nada.
   agendador:
     <<: *app
     command: >
-      sh -c "while true; do python manage.py gerar_mensalidades; sleep 3600; done"
+      sh -c "while true; do python manage.py gerar_mensalidades; python manage.py gerar_ensaios; sleep 3600; done"
     depends_on:
       migrate:
         condition: service_completed_successfully

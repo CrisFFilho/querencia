@@ -1,25 +1,26 @@
 from datetime import timedelta
 
 from django.contrib import messages
-from django.db.models import Count, Prefetch, Q
+from django.db.models import Prefetch, Q
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse, reverse_lazy
 from django.utils import timezone
 from django.views.decorators.http import require_POST
 
+from core.invernada import invernada_atual
 from core.views_genericas import CriarView, EditarView, ExcluirView
 
 from .forms import PessoaForm, ResponsavelForm
-from .models import Funcao, Invernada, Pessoa, PessoaInvernada, PessoaResponsavel
+from .models import Funcao, Pessoa, PessoaInvernada, PessoaResponsavel
 
 
 def lista(request):
     q = request.GET.get("q", "").strip()
-    invernada_id = request.GET.get("invernada", "")
+    invernada = invernada_atual(request)
     funcao_id = request.GET.get("funcao", "")
     status = request.GET.get("status", "ativos")
 
-    pessoas = Pessoa.objects.prefetch_related(
+    pessoas = Pessoa.objects.da_invernada(invernada).prefetch_related(
         "funcoes",
         Prefetch(
             "pessoas_invernada",
@@ -38,22 +39,16 @@ def lista(request):
         pessoas = pessoas.filter(is_ativo=True)
     elif status == "inativos":
         pessoas = pessoas.filter(is_ativo=False)
-    if invernada_id.isdigit():
-        pessoas = pessoas.filter(invernadas__id=invernada_id)
     if funcao_id.isdigit():
         pessoas = pessoas.filter(funcoes__id=funcao_id)
 
     contexto = {
         "pessoas": pessoas.distinct(),
-        "invernadas": Invernada.objects.annotate(
-            total=Count("pessoas", filter=Q(pessoas__is_ativo=True))
-        ),
         "funcoes": Funcao.objects.all(),
         "q": q,
-        "invernada_id": invernada_id,
         "funcao_id": funcao_id,
         "status": status,
-        "total_ativos": Pessoa.objects.filter(is_ativo=True).count(),
+        "total_ativos": Pessoa.objects.ativos().da_invernada(invernada).count(),
     }
     return render(request, "cadastro/lista.html", contexto)
 
@@ -90,7 +85,9 @@ def detalhe(request, pk):
             "-mensalidade__competencia"
         )[:6],
         "faltas": faltas[:6],
-        "faltas_90_dias": faltas.filter(ensaio__data__gte=hoje - timedelta(days=90)).count(),
+        "faltas_90_dias": faltas.filter(
+            ensaio__data__gte=hoje - timedelta(days=90), ensaio__data__lte=hoje
+        ).count(),
         "cobrancas": [c for c in pessoa.cobrancas.prefetch_related("parcelas") if c.saldo > 0],
         "emprestimos": pessoa.emprestimos_pilcha.filter(data_devolucao__isnull=True).select_related(
             "pilcha"
@@ -115,6 +112,14 @@ class PessoaCriar(_PessoaFormMixin, CriarView):
     titulo = "Nova pessoa"
     subtitulo = "Bem-vindo ao galpão! Preencha o que souber, o resto pode ficar para depois."
     mensagem_sucesso = "Pessoa cadastrada! 🎉"
+
+    def get_initial(self):
+        # Com uma invernada no seletor, a pessoa nova já vem nela.
+        inicial = super().get_initial()
+        invernada = invernada_atual(self.request)
+        if invernada:
+            inicial.update(invernadas_sel=[invernada], invernada_principal=invernada)
+        return inicial
 
     def get_voltar_url(self):
         return reverse("cadastro:lista")

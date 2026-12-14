@@ -6,11 +6,12 @@ from .models import Momento, Musica
 class MusicaForm(EstiloModelForm):
     class Meta:
         model = Musica
-        fields = ["descricao"]
+        fields = ["descricao", "invernada"]
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
         self.fields["descricao"].widget.attrs["placeholder"] = "Pezinho, Balaio, Chimarrita…"
+        self.fields["invernada"].empty_label = "🌈 Mais de uma invernada"
 
 
 class MomentoForm(EstiloModelForm):

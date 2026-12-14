@@ -1,0 +1,9 @@
+{# Texto do aviso e botões. Volta junto (hx-swap-oob) a cada marcação na chamada, para nunca ficar velho. #}
+<div id="aviso-conteudo" {% if oob %}hx-swap-oob="true"{% endif %}>
+  <textarea id="aviso-ensaio" readonly rows="6" style="field-sizing: content"
+            class="campo mt-3 resize-none whitespace-pre-wrap font-sans text-sm">{{ aviso }}</textarea>
+  <div class="mt-3 flex flex-wrap gap-2">
+    <button type="button" data-copiar="#aviso-ensaio" class="btn-secundario btn-mini">📋 Copiar</button>
+    <a href="https://wa.me/?text={{ aviso|urlencode:'' }}" target="_blank" rel="noopener" hx-boost="false" class="btn-primario btn-mini">🟢 Abrir no WhatsApp</a>
+  </div>
+</div>

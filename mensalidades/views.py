@@ -9,14 +9,16 @@ from django.utils import timezone
 from django.views.decorators.http import require_POST
 
 from cadastro.models import PessoaInvernada
-from core.forms import PagamentoForm
+from caixas.forms import PagamentoForm
+from caixas.services import sincronizar, sugestao_para
+from core.invernada import invernada_atual
 from core.views_genericas import EditarView, ExcluirView, avisar
 
 from .forms import IncluirPessoaForm, MensalidadeForm, MensalidadePessoaForm
 from .models import Mensalidade, MensalidadePessoa
 from .services import (
     ErroMensalidade,
-    dancarinos_ativos,
+    contar_faltantes,
     gerar_mensalidades,
     incluir_faltantes,
     incluir_pessoa,
@@ -24,9 +26,12 @@ from .services import (
 )
 
 
-def _resumo(mensalidade):
+def _resumo(mensalidade, invernada=None):
+    """Totais do mês. Com invernada, só das linhas que ela cobra."""
     hoje = timezone.localdate()
-    linhas = mensalidade.linhas
+    linhas = mensalidade.linhas.all()
+    if invernada:
+        linhas = linhas.filter(invernada=invernada)
     dados = linhas.aggregate(
         total=Sum("valor"),
         recebido=Sum("valor", filter=Q(is_pago=True)),
@@ -57,14 +62,19 @@ def lista(request, ano=None, mes=None):
     if mensalidade is None:
         return render(request, "mensalidades/lista.html", {"pendencias": pendencias_de_cadastro()})
 
+    invernada = invernada_atual(request)
     status = request.GET.get("status", "todas")
     q = request.GET.get("q", "").strip()
-    linhas = mensalidade.linhas.select_related("pessoa", "mensalidade").prefetch_related(
+    linhas = mensalidade.linhas.select_related(
+        "pessoa", "mensalidade", "invernada", "lancamento__caixa"
+    ).prefetch_related(
         Prefetch(
             "pessoa__pessoas_invernada",
             queryset=PessoaInvernada.objects.select_related("invernada").order_by("-is_principal"),
         )
     )
+    if invernada:
+        linhas = linhas.filter(invernada=invernada)
     if status == "abertas":
         linhas = linhas.filter(is_pago=False)
     elif status == "pagas":
@@ -75,13 +85,13 @@ def lista(request, ano=None, mes=None):
     contexto = {
         "mensalidade": mensalidade,
         "linhas": linhas,
-        "resumo": _resumo(mensalidade),
+        "resumo": _resumo(mensalidade, invernada),
         "status": status,
         "q": q,
         "anterior": Mensalidade.objects.filter(competencia__lt=mensalidade.competencia).first(),
         "proxima": Mensalidade.objects.filter(competencia__gt=mensalidade.competencia).last(),
-        "form_incluir": IncluirPessoaForm(mensalidade=mensalidade),
-        "faltando": dancarinos_ativos().exclude(mensalidades__mensalidade=mensalidade).count(),
+        "form_incluir": IncluirPessoaForm(mensalidade=mensalidade, invernada=invernada),
+        "faltando": contar_faltantes(mensalidade, invernada),
         "pendencias": pendencias_de_cadastro(),
     }
     return render(request, "mensalidades/lista.html", contexto)
@@ -105,11 +115,16 @@ def gerar(request):
 @require_POST
 def incluir(request, pk):
     mensalidade = get_object_or_404(Mensalidade, pk=pk)
-    form = IncluirPessoaForm(request.POST, mensalidade=mensalidade)
+    form = IncluirPessoaForm(
+        request.POST, mensalidade=mensalidade, invernada=invernada_atual(request)
+    )
     if form.is_valid():
         try:
             linha = incluir_pessoa(mensalidade, form.cleaned_data["pessoa"])
-            messages.success(request, f"{linha.pessoa} incluído(a) com {linha.valor:.2f} 💰")
+            messages.success(
+                request,
+                f"{linha.pessoa} incluído(a) com {linha.valor:.2f} (cobra: {linha.invernada}) 💰",
+            )
         except ErroMensalidade as erro:
             messages.error(request, str(erro))
     else:
@@ -121,7 +136,7 @@ def incluir(request, pk):
 def incluir_todos(request, pk):
     mensalidade = get_object_or_404(Mensalidade, pk=pk)
     try:
-        novas = incluir_faltantes(mensalidade)
+        novas = incluir_faltantes(mensalidade, invernada_atual(request))
     except ErroMensalidade as erro:
         messages.error(request, f"Não deu: {erro}")
         return redirect(_url_mes(mensalidade))
@@ -138,39 +153,42 @@ def _url_mes(mensalidade):
 
 
 def _render_linha(request, linha, **extra):
-    contexto = {"linha": linha, "resumo": _resumo(linha.mensalidade), "oob": True, **extra}
+    resumo = _resumo(linha.mensalidade, invernada_atual(request))
+    contexto = {"linha": linha, "resumo": resumo, "oob": True, **extra}
     return render(request, "mensalidades/_linha.html", contexto)
 
 
 def linha(request, pk):
     linha = get_object_or_404(
-        MensalidadePessoa.objects.select_related("pessoa", "mensalidade"), pk=pk
+        MensalidadePessoa.objects.select_related("pessoa", "mensalidade", "invernada"), pk=pk
     )
     return _render_linha(request, linha)
 
 
 def pagar(request, pk):
     linha = get_object_or_404(
-        MensalidadePessoa.objects.select_related("pessoa", "mensalidade"), pk=pk
+        MensalidadePessoa.objects.select_related("pessoa", "mensalidade", "invernada"), pk=pk
     )
+    sugestao = sugestao_para(linha)
     if request.method == "POST":
-        form = PagamentoForm(request.POST)
+        form = PagamentoForm(request.POST, sugestao=sugestao)
         if form.is_valid():
             linha.is_pago = True
             linha.data_pagamento = form.cleaned_data["data_pagamento"]
             linha.forma_pagamento = form.cleaned_data["forma_pagamento"]
             linha.save()
+            sincronizar(linha, form.cleaned_data.get("caixa"))
             resposta = _render_linha(request, linha, brilhar=True)
             return avisar(resposta, f"{linha.pessoa.nome} pagou! 🎉", confete=True)
     else:
-        form = PagamentoForm()
+        form = PagamentoForm(sugestao=sugestao)
     return _render_linha(request, linha, pagando=True, form=form)
 
 
 @require_POST
 def desfazer(request, pk):
     linha = get_object_or_404(
-        MensalidadePessoa.objects.select_related("pessoa", "mensalidade"), pk=pk
+        MensalidadePessoa.objects.select_related("pessoa", "mensalidade", "invernada"), pk=pk
     )
     linha.is_pago = False
     linha.data_pagamento = None

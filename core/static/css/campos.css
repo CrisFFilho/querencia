@@ -1,0 +1,222 @@
+/* Visual dos campos de formulário: ajustes no .campo, interruptor, calendário (flatpickr) e select (Tom Select).
+   Este arquivo fica fora das camadas do Tailwind, então vence o .campo definido no base.html. */
+
+:root {
+  --verde: #10b981;
+  --verde-claro: #ecfdf5;
+  --verde-anel: #d1fae5;
+  --verde-borda: #34d399;
+  --verde-escuro: #047857;
+  --pedra-borda: #e7e5e4;
+  --pedra-hover: #d6d3d1;
+  --pedra-texto: #44403c;
+  --pedra-fraco: #a8a29e;
+  --sombra-flutuante: 0 18px 40px -12px rgb(28 25 23 / 0.28), 0 0 0 1px rgb(28 25 23 / 0.06);
+  --seta: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20' fill='%23a8a29e'%3E%3Cpath fill-rule='evenodd' d='M5.23 7.21a.75.75 0 011.06.02L10 11.17l3.71-3.94a.75.75 0 111.08 1.04l-4.25 4.5a.75.75 0 01-1.08 0l-4.25-4.5a.75.75 0 01.02-1.06z' clip-rule='evenodd'/%3E%3C/svg%3E");
+  --calendario: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20' fill='%23a8a29e'%3E%3Cpath fill-rule='evenodd' d='M5.75 2a.75.75 0 01.75.75V4h7V2.75a.75.75 0 011.5 0V4h.25A2.75 2.75 0 0118 6.75v8.5A2.75 2.75 0 0115.25 18H4.75A2.75 2.75 0 012 15.25v-8.5A2.75 2.75 0 014.75 4H5V2.75A.75.75 0 015.75 2zm-1 5.5c-.69 0-1.25.56-1.25 1.25v6.5c0 .69.56 1.25 1.25 1.25h10.5c.69 0 1.25-.56 1.25-1.25v-6.5c0-.69-.56-1.25-1.25-1.25H4.75z' clip-rule='evenodd'/%3E%3C/svg%3E");
+}
+
+/* ── Campo padrão ── */
+.campo:hover:not(:focus):not(.focus) { border-color: var(--pedra-hover); }
+textarea.campo { resize: vertical; min-height: 5.5rem; }
+
+/* Select nativo (antes do Tom Select carregar, ou com data-nativo) */
+select.campo {
+  appearance: none;
+  padding-right: 2.75rem;
+  background-image: var(--seta);
+  background-repeat: no-repeat;
+  background-position: right 0.9rem center;
+  background-size: 1.25rem;
+  cursor: pointer;
+}
+
+/* Data: ícone de calendário no campo que a pessoa vê */
+.campo-data {
+  padding-right: 2.75rem;
+  background-image: var(--calendario);
+  background-repeat: no-repeat;
+  background-position: right 0.95rem center;
+  background-size: 1.1rem;
+  cursor: pointer;
+}
+
+/* Campo com erro (o Django marca aria-invalid no campo original) */
+.campo[aria-invalid="true"],
+[aria-invalid="true"] + .campo-data,
+select[aria-invalid="true"] + .ts-wrapper.campo {
+  border-color: #fda4af;
+  background-color: #fff1f2;
+}
+
+/* ── Interruptor (checkbox) ── */
+input.campo-check {
+  appearance: none;
+  position: relative;
+  flex-shrink: 0;
+  width: 2.75rem;
+  height: 1.5rem;
+  border-radius: 999px;
+  background: var(--pedra-hover);
+  cursor: pointer;
+  transition: background-color 0.2s;
+}
+input.campo-check::before {
+  content: "";
+  position: absolute;
+  top: 3px;
+  left: 3px;
+  width: 18px;
+  height: 18px;
+  border-radius: 999px;
+  background: #fff;
+  box-shadow: 0 1px 3px rgb(0 0 0 / 0.3);
+  transition: transform 0.25s cubic-bezier(0.3, 1.4, 0.5, 1);
+}
+input.campo-check:checked { background: var(--verde); }
+input.campo-check:checked::before { transform: translateX(1.25rem); }
+input.campo-check:focus-visible { outline: 3px solid #a7f3d0; outline-offset: 2px; }
+
+/* ── Select (Tom Select) ──
+   O Tom Select copia a classe "campo" para a caixa de fora (.ts-wrapper): ela fica com a borda e o
+   arredondado, e a parte de dentro (.ts-control) fica transparente. */
+.ts-wrapper.campo { padding: 0; cursor: pointer; }
+.ts-wrapper.campo.focus { border-color: var(--verde-borda); box-shadow: 0 0 0 4px var(--verde-anel); }
+.ts-wrapper.campo:is(.single, .multi) .ts-control {
+  min-height: 2.75rem;
+  padding: 0.5rem 2.75rem 0.5rem 1rem;
+  border: 0;
+  border-radius: inherit;
+  background: transparent var(--seta) no-repeat right 0.9rem center / 1.25rem;
+  box-shadow: none;
+  color: inherit;
+  font: inherit;
+  line-height: 1.5rem;
+  gap: 0.35rem;
+  align-items: center;
+}
+.ts-wrapper.campo.single .ts-control::after { display: none; }
+/* Quem mostra o foco é a borda verde da caixa; sem isso o navegador desenha um contorno preto por cima */
+.ts-wrapper.campo .ts-control,
+.ts-wrapper.campo .ts-control input { outline: none; }
+.ts-wrapper.campo .ts-control input {
+  color: inherit;
+  font: inherit;
+  line-height: 1.5rem;
+}
+.ts-wrapper.campo .ts-control input::placeholder { color: var(--pedra-fraco); }
+/* Escolha única: o item e a busca dividem uma linha só (em coluna estreita, o item encurta com …) */
+.ts-wrapper.campo.single .ts-control { flex-wrap: nowrap; }
+.ts-wrapper.campo.single .ts-control .item {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-weight: 600;
+}
+.ts-wrapper.campo.single .ts-control > input { min-width: 3rem; }
+
+/* Escolha múltipla: cada item vira um chip verde */
+.ts-wrapper.campo.multi .ts-control { padding-left: 0.5rem; }
+.ts-wrapper.campo.multi.has-items .ts-control > input { margin-left: 0.25rem !important; }
+.ts-wrapper.campo.multi .ts-control > .item {
+  margin: 0;
+  padding: 0.15rem 0.2rem 0.15rem 0.75rem;
+  border: 0;
+  border-radius: 999px;
+  background: var(--verde-anel);
+  color: var(--verde-escuro);
+  font-size: 0.875rem;
+  font-weight: 800;
+  line-height: 1.5rem;
+}
+.ts-wrapper.campo.plugin-remove_button .item .remove {
+  margin-left: 0.25rem;
+  padding: 0 0.45rem;
+  border: 0;
+  border-radius: 999px;
+  color: #059669;
+  font-weight: 800;
+}
+.ts-wrapper.campo.plugin-remove_button .item .remove:hover { background: #a7f3d0; color: #065f46; }
+
+/* Lista que abre */
+.ts-dropdown {
+  z-index: 70;
+  margin-top: 0.4rem;
+  padding: 0.35rem;
+  border: 0;
+  border-radius: 1.1rem;
+  background: #fff;
+  box-shadow: var(--sombra-flutuante);
+  color: var(--pedra-texto);
+  font-size: 1rem;
+  line-height: 1.5rem;
+}
+.ts-dropdown .ts-dropdown-content { max-height: 18rem; }
+.ts-dropdown .option {
+  margin: 1px 0;
+  padding: 0.45rem 0.75rem;
+  border-radius: 0.75rem;
+  font-weight: 600;
+}
+.ts-dropdown .option.selected { color: var(--verde-escuro); font-weight: 800; }
+.ts-dropdown .option.selected::after { content: " ✓"; }
+.ts-dropdown .active { background: var(--verde-claro); color: var(--verde-escuro); }
+.ts-dropdown .highlight { background: rgb(253 224 71 / 0.5); border-radius: 0.25rem; }
+.ts-dropdown .no-results { padding: 0.45rem 0.75rem; color: var(--pedra-fraco); font-weight: 600; }
+
+/* ── Calendário (flatpickr) ── */
+.flatpickr-calendar {
+  border: 0;
+  border-radius: 1.25rem;
+  box-shadow: var(--sombra-flutuante);
+  font-family: inherit;
+}
+.flatpickr-calendar::before,
+.flatpickr-calendar::after { display: none; }
+.flatpickr-calendar.arrowTop { margin-top: 0.4rem; }
+.flatpickr-calendar.arrowBottom { margin-top: -0.4rem; }
+.flatpickr-months { padding-top: 0.35rem; }
+.flatpickr-months .flatpickr-prev-month,
+.flatpickr-months .flatpickr-next-month { top: 0.35rem; border-radius: 0.75rem; }
+.flatpickr-months .flatpickr-prev-month:hover,
+.flatpickr-months .flatpickr-next-month:hover { background: var(--verde-claro); }
+.flatpickr-months .flatpickr-prev-month:hover svg,
+.flatpickr-months .flatpickr-next-month:hover svg { fill: var(--verde); }
+.flatpickr-current-month {
+  font-family: "Fredoka", "Nunito", sans-serif;
+  font-size: 1.1rem;
+  font-weight: 600;
+  color: var(--pedra-texto);
+}
+.flatpickr-current-month .flatpickr-monthDropdown-months,
+.flatpickr-current-month input.cur-year { font-weight: 600; }
+.flatpickr-current-month .flatpickr-monthDropdown-months:hover,
+.flatpickr-current-month input.cur-year:hover { background: var(--verde-claro); border-radius: 0.5rem; }
+span.flatpickr-weekday {
+  color: var(--pedra-fraco);
+  font-size: 0.75rem;
+  font-weight: 800;
+  text-transform: uppercase;
+}
+.flatpickr-day {
+  border-radius: 0.8rem;
+  color: var(--pedra-texto);
+  font-weight: 700;
+}
+.flatpickr-day:hover,
+.flatpickr-day:focus { background: var(--verde-claro); border-color: var(--verde-claro); }
+.flatpickr-day.today { border-color: var(--verde-borda); }
+.flatpickr-day.today:hover,
+.flatpickr-day.today:focus { background: var(--verde-anel); border-color: var(--verde-borda); color: var(--verde-escuro); }
+.flatpickr-day.selected,
+.flatpickr-day.selected:hover,
+.flatpickr-day.selected:focus {
+  background: var(--verde);
+  border-color: var(--verde);
+  color: #fff;
+  box-shadow: 0 6px 14px -6px rgb(16 185 129 / 0.8);
+}
+.flatpickr-day.prevMonthDay,
+.flatpickr-day.nextMonthDay { color: #d6d3d1; }

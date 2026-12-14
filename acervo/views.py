@@ -5,6 +5,7 @@ from django.urls import reverse, reverse_lazy
 from django.utils import timezone
 from django.views.decorators.http import require_POST
 
+from core.invernada import invernada_atual, por_pessoa
 from core.views_genericas import CriarView, EditarView, ExcluirView
 
 from .forms import EmprestimoEditarForm, EmprestimoForm, PilchaForm
@@ -16,9 +17,18 @@ def lista(request):
     situacao = request.GET.get("situacao", "todas")
     q = request.GET.get("q", "").strip()
 
-    aberto = EmprestimoPilcha.objects.filter(pilcha=OuterRef("pk"), data_devolucao__isnull=True)
-    atrasado = aberto.filter(data_devolucao_prevista__lt=hoje)
-    pilchas = Pilcha.objects.annotate(emprestada=Exists(aberto), atrasada=Exists(atrasado))
+    # As pilchas são do CTG: aparecem todas. Com o seletor, "emprestadas" e "atrasadas" mostram
+    # só as que estão com pessoas da invernada ("disponíveis" continua sendo de todo mundo).
+    invernada = invernada_atual(request)
+    abertos = EmprestimoPilcha.objects.filter(data_devolucao__isnull=True)
+    aberto = abertos.filter(pilcha=OuterRef("pk"))
+    aberto_inv = por_pessoa(aberto, invernada)
+    pilchas = Pilcha.objects.annotate(
+        emprestada=Exists(aberto),
+        atrasada=Exists(aberto.filter(data_devolucao_prevista__lt=hoje)),
+        emprestada_inv=Exists(aberto_inv),
+        atrasada_inv=Exists(aberto_inv.filter(data_devolucao_prevista__lt=hoje)),
+    )
     if q:
         pilchas = pilchas.filter(
             Q(descricao__icontains=q) | Q(tipo__icontains=q) | Q(tamanho__iexact=q)
@@ -26,19 +36,14 @@ def lista(request):
     if situacao == "disponiveis":
         pilchas = pilchas.filter(emprestada=False)
     elif situacao == "emprestadas":
-        pilchas = pilchas.filter(emprestada=True)
+        pilchas = pilchas.filter(emprestada_inv=True)
     elif situacao == "atrasadas":
-        pilchas = pilchas.filter(atrasada=True)
+        pilchas = pilchas.filter(atrasada_inv=True)
 
-    abertos = {
-        e.pilcha_id: e
-        for e in EmprestimoPilcha.objects.filter(data_devolucao__isnull=True).select_related(
-            "pessoa"
-        )
-    }
+    com_quem = {e.pilcha_id: e for e in abertos.select_related("pessoa")}
     pilchas = list(pilchas)
     for p in pilchas:
-        p.aberto = abertos.get(p.pk)
+        p.aberto = com_quem.get(p.pk)
     return render(
         request,
         "acervo/lista.html",
@@ -47,7 +52,7 @@ def lista(request):
             "situacao": situacao,
             "q": q,
             "total": Pilcha.objects.count(),
-            "total_emprestadas": len(abertos),
+            "total_emprestadas": por_pessoa(abertos, invernada).count(),
         },
     )
 
@@ -63,7 +68,9 @@ def detalhe(request, pk):
             "pilcha": pilcha,
             "emprestimos": emprestimos,
             "aberto": aberto,
-            "form": None if aberto else EmprestimoForm(pilcha=pilcha),
+            "form": None
+            if aberto
+            else EmprestimoForm(pilcha=pilcha, invernada=invernada_atual(request)),
         },
     )
 

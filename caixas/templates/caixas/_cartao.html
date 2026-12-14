@@ -1,0 +1,14 @@
+{% load ctg %}
+<a href="{% url 'caixas:detalhe' caixa.pk %}" class="surgir group cartao block transition hover:-translate-y-1 hover:shadow-xl" style="--i: {{ indice|default:0 }}">
+  <div class="flex items-start justify-between gap-3">
+    <span class="grid h-12 w-12 shrink-0 place-items-center rounded-2xl bg-indigo-100 text-2xl ring-2 ring-indigo-200">{{ caixa.emoji }}</span>
+    {% if caixa.invernada %}
+      <span class="chip {{ caixa.invernada|inv_cor }}">{{ caixa.invernada|inv_emoji }} {{ caixa.invernada.descricao }}</span>
+    {% else %}
+      <span class="chip bg-stone-100 text-stone-600 ring-stone-200">🌈 Todas</span>
+    {% endif %}
+  </div>
+  <h2 class="mt-3 truncate font-display text-lg font-semibold">{{ caixa.nome }}</h2>
+  <p class="truncate text-sm font-semibold text-stone-400">{{ caixa.detalhes|default:caixa.get_tipo_display }}</p>
+  <p class="mt-2 font-display text-3xl font-bold {% if caixa.saldo_calc < 0 %}text-rose-600{% else %}text-indigo-600{% endif %}">{{ caixa.saldo_calc|brl }}</p>
+</a>

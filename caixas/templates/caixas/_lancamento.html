@@ -1,0 +1,25 @@
+{% load ctg %}
+{# Uma linha do extrato. Variáveis: lancamento, mostrar_caixa (na lista geral), indice #}
+<li class="surgir flex items-center gap-3 rounded-2xl bg-white p-3 shadow-sm ring-1 ring-stone-900/5" style="--i: {{ indice|default:0 }}">
+  <span class="grid h-10 w-10 shrink-0 place-items-center rounded-xl text-lg ring-2 {% if lancamento.is_entrada %}bg-emerald-100 ring-emerald-200{% else %}bg-rose-100 ring-rose-200{% endif %}">{{ lancamento.emoji }}</span>
+  <div class="min-w-0 flex-1">
+    <p class="font-bold leading-tight text-stone-700">{{ lancamento.descricao }}</p>
+    <p class="truncate text-xs font-bold text-stone-400">
+      {{ lancamento.data|date:"d/m/Y" }}
+      {% if mostrar_caixa %} · <a href="{% url 'caixas:detalhe' lancamento.caixa_id %}" class="hover:text-indigo-600">{{ lancamento.caixa.emoji }} {{ lancamento.caixa.nome }}</a>{% endif %}
+      {% if lancamento.mensalidade_pessoa_id %}{% with c=lancamento.mensalidade_pessoa.mensalidade.competencia %} · <a href="{% url 'mensalidades:mes' c.year c.month %}" class="hover:text-indigo-600">ver mensalidade</a>{% endwith %}{% endif %}
+      {% if lancamento.parcela_id %} · <a href="{% url 'cobrancas:detalhe' lancamento.parcela.cobranca_id %}" class="hover:text-indigo-600">ver cobrança</a>{% endif %}
+      {% if lancamento.transferencia %} · transferência{% endif %}
+    </p>
+  </div>
+  <div class="shrink-0 text-right">
+    <p class="font-display text-lg font-bold {% if lancamento.is_entrada %}text-emerald-600{% else %}text-rose-600{% endif %}">{% if lancamento.is_entrada %}+{% else %}−{% endif %} {{ lancamento.valor|brl }}</p>
+    {% if not mostrar_caixa %}<p class="text-xs font-bold text-stone-400">saldo {{ lancamento.saldo_depois|brl }}</p>{% endif %}
+  </div>
+  {% if not mostrar_caixa %}
+    <div class="flex shrink-0 gap-1">
+      {% if lancamento.is_manual %}<a href="{% url 'caixas:lancamento_editar' lancamento.pk %}" class="btn-secundario btn-mini" title="Editar">✏️</a>{% endif %}
+      {% if lancamento.is_manual or lancamento.transferencia %}<a href="{% url 'caixas:lancamento_excluir' lancamento.pk %}?voltar={% url 'caixas:detalhe' lancamento.caixa_id %}" class="btn-secundario btn-mini" title="{% if lancamento.transferencia %}Desfazer a transferência{% else %}Excluir{% endif %}">🗑️</a>{% endif %}
+    </div>
+  {% endif %}
+</li>

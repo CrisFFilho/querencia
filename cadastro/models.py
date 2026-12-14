@@ -59,6 +59,14 @@ class PessoaQuerySet(models.QuerySet):
     def dancarinos(self):
         return self.filter(funcoes__descricao=DANCARINO).distinct()
 
+    def da_invernada(self, invernada):
+        """Quem está na invernada (principal ou não). Com None, não filtra nada."""
+        if invernada is None:
+            return self
+        return self.filter(
+            pk__in=PessoaInvernada.objects.filter(invernada=invernada).values("pessoa")
+        )
+
 
 class Pessoa(models.Model):
     nome = models.CharField(max_length=150)

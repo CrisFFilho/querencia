@@ -3,7 +3,8 @@
 {% block titulo_aba %}Configurações{% endblock %}
 {% block emoji %}⚙️{% endblock %}
 {% block titulo_pagina %}Configurações{% endblock %}
-{% block subtitulo %}Valores, regras, invernadas e funções{% endblock %}
+{% block faixa_invernada %}{# Configurações valem para todas as invernadas #}{% endblock %}
+{% block subtitulo %}Valores, regras, horários de ensaio, invernadas e funções{% endblock %}
 
 {% block pagina %}
   <div class="grid gap-5 lg:grid-cols-2">
@@ -46,6 +47,40 @@
         </p>
         <button class="btn-primario">💾 Salvar regras</button>
       </form>
+    </section>
+
+    {# Horários fixos de ensaio #}
+    <section id="horarios" class="surgir cartao scroll-mt-6 lg:col-span-2" style="--i: 3">
+      <div class="mb-1 flex flex-wrap items-center justify-between gap-2">
+        <h2 class="titulo-secao">🗓️ Horários fixos de ensaio</h2>
+        <a href="{% url 'ensaios:horario_criar' %}" class="btn-secundario btn-mini">➕ Novo horário</a>
+      </div>
+      <p class="mb-4 text-sm font-semibold text-stone-500">
+        Com o horário fixo, os ensaios das próximas 4 semanas entram sozinhos na agenda (e ela vai se completando com o tempo).
+        Feriado? Abra o ensaio e marque <strong>🌧️ Cancelar</strong>.
+      </p>
+      <div class="grid gap-3 md:grid-cols-2">
+        {% for item in horarios_por_invernada %}
+          <div class="rounded-3xl p-3 ring-2 {{ item.invernada|inv_cor }}">
+            <div class="flex items-center gap-2">
+              <span class="text-2xl">{{ item.invernada|inv_emoji }}</span>
+              <span class="flex-1 font-display text-lg font-semibold">{{ item.invernada }}</span>
+              <a href="{% url 'ensaios:horario_criar' %}?invernada={{ item.invernada.pk }}" class="rounded-xl bg-white/70 px-2 py-1 text-sm font-bold transition hover:bg-white" title="Novo horário da {{ item.invernada }}">➕</a>
+            </div>
+            <div class="mt-2 flex flex-wrap gap-1.5">
+              {% for h in item.horarios %}
+                <span class="inline-flex items-center gap-1 whitespace-nowrap rounded-full bg-white/80 py-1 pl-3 pr-1 text-sm font-bold ring-1 ring-black/5">
+                  {{ h.get_dia_semana_display }} · {{ h.hora_curta }}{% if h.local %} · <span class="font-semibold opacity-70">📍 {{ h.local }}</span>{% endif %}
+                  <a href="{% url 'ensaios:horario_editar' h.pk %}" class="rounded-full px-1.5 opacity-50 transition hover:bg-white hover:opacity-100" title="Editar">✏️</a>
+                  <a href="{% url 'ensaios:horario_excluir' h.pk %}?voltar={% url 'core:configuracoes' %}%23horarios" class="rounded-full px-1.5 opacity-50 transition hover:bg-white hover:opacity-100" title="Excluir">✕</a>
+                </span>
+              {% empty %}
+                <span class="text-sm font-semibold opacity-60">Sem horário fixo</span>
+              {% endfor %}
+            </div>
+          </div>
+        {% endfor %}
+      </div>
     </section>
 
     {# Invernadas #}

@@ -34,7 +34,7 @@
 
   <div class="grid gap-5 lg:grid-cols-[1fr_22rem]">
     <section>
-      <h2 class="titulo-secao mb-3">👥 Quem vai ({{ participantes|length }})</h2>
+      <h2 class="titulo-secao mb-3">👥 Quem vai ({{ participantes|length }}){% if invernada_atual %} <span class="text-sm font-semibold text-stone-400">· da {{ invernada_atual.descricao }}, de {{ total_geral }} no total</span>{% endif %}</h2>
       <ul class="grid gap-3 sm:grid-cols-2">
         {% for p in participantes %}
           <li class="surgir cartao flex items-center gap-3 !p-3" style="--i: {{ forloop.counter }}">
@@ -69,7 +69,7 @@
         <p class="text-sm font-semibold text-stone-500">Adiciona de uma vez todo mundo ativo da invernada.</p>
         <select name="invernada" class="campo" required>
           <option value="">Escolha a invernada</option>
-          {% for inv in form_invernada.fields.invernada.queryset %}<option value="{{ inv.pk }}">{{ inv|inv_emoji }} {{ inv }}</option>{% endfor %}
+          {% for inv in form_invernada.fields.invernada.queryset %}<option value="{{ inv.pk }}" {% if invernada_atual.pk == inv.pk %}selected{% endif %}>{{ inv|inv_emoji }} {{ inv }}</option>{% endfor %}
         </select>
         <button class="btn-secundario w-full">Adicionar todos</button>
       </form>

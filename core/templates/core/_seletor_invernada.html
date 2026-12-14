@@ -1,0 +1,15 @@
+{% load ctg %}
+{# Seletor global de invernada. Ao trocar, salva na sessão e recarrega a tela. Variável: sufixo (id único). #}
+<form method="post" action="{% url 'core:invernada' %}"
+      hx-post="{% url 'core:invernada' %}" hx-trigger="change" hx-swap="none" class="w-full">
+  {% csrf_token %}
+  <input type="hidden" name="voltar" value="{{ request.get_full_path }}">
+  <label for="seletor-invernada-{{ sufixo }}" class="mb-1 block px-1 text-[11px] font-extrabold uppercase tracking-wide text-stone-400">👀 Ver a invernada</label>
+  <select id="seletor-invernada-{{ sufixo }}" name="invernada" class="campo {% if invernada_atual %}{{ invernada_atual|inv_cor }} font-bold{% endif %}">
+    <option value="">🌈 Todas as invernadas</option>
+    {% for inv in invernadas_menu %}
+      <option value="{{ inv.pk }}" {% if invernada_atual.pk == inv.pk %}selected{% endif %}>{{ inv|inv_emoji }} {{ inv.descricao }}</option>
+    {% endfor %}
+  </select>
+  <noscript><button class="btn-secundario btn-mini mt-2 w-full">Aplicar</button></noscript>
+</form>

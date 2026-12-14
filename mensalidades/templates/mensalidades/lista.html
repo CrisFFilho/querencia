@@ -35,7 +35,7 @@
           {% if anterior %}<a href="{% url 'mensalidades:mes' anterior.competencia.year anterior.competencia.month %}" class="grid h-10 w-10 place-items-center rounded-2xl bg-white/25 text-xl font-bold transition hover:scale-110 hover:bg-white/40" title="Mês anterior">‹</a>{% endif %}
           <div>
             <h2 class="font-display text-3xl font-bold capitalize">{{ mensalidade.competencia|date:"F Y" }}</h2>
-            <p class="font-bold text-white/90">Pagar até {{ mensalidade.data_limite|date:"d/m/Y" }}{% if resumo.is_vencida %} · já venceu{% endif %}</p>
+            <p class="font-bold text-white/90">Pagar até {{ mensalidade.data_limite|date:"d/m/Y" }}{% if resumo.is_vencida %} · já venceu{% endif %}{% if invernada_atual %} · {{ invernada_atual|inv_emoji }} só a {{ invernada_atual.descricao }}{% endif %}</p>
           </div>
           {% if proxima %}<a href="{% url 'mensalidades:mes' proxima.competencia.year proxima.competencia.month %}" class="grid h-10 w-10 place-items-center rounded-2xl bg-white/25 text-xl font-bold transition hover:scale-110 hover:bg-white/40" title="Próximo mês">›</a>{% endif %}
         </div>
@@ -50,7 +50,7 @@
 
     {% if faltando %}
       <div class="surgir mb-5 flex flex-wrap items-center justify-between gap-3 rounded-3xl bg-sky-50 p-4 ring-2 ring-sky-200" style="--i: 2">
-        <p class="font-bold text-sky-900">💃 {{ faltando }} dançarino{{ faltando|pluralize }} ativo{{ faltando|pluralize }} ainda não {{ faltando|pluralize:"está,estão" }} neste mês.</p>
+        <p class="font-bold text-sky-900">💃 {{ faltando }} dançarino{{ faltando|pluralize }} ativo{{ faltando|pluralize }}{% if invernada_atual %} da {{ invernada_atual.descricao }}{% endif %} ainda não {{ faltando|pluralize:"está,estão" }} neste mês.</p>
         <form method="post" action="{% url 'mensalidades:incluir_todos' mensalidade.pk %}">{% csrf_token %}
           <button class="btn-primario btn-mini">➕ Incluir dançarinos que faltam</button>
         </form>

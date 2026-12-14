@@ -23,13 +23,15 @@ O Compose sobe quatro serviços:
 | `db` | PostgreSQL. Os dados ficam no volume `pgdata` e sobrevivem a reinícios. Acessível do PC na porta **5433**. |
 | `migrate` | Aplica as migrações e termina. |
 | `web` | O sistema, em http://localhost:8000. Recarrega sozinho quando o código muda. |
-| `agendador` | Roda `gerar_mensalidades` ao subir e depois de hora em hora. |
+| `agendador` | Roda `gerar_mensalidades` e `gerar_ensaios` (agenda dos horários fixos) ao subir e depois de hora em hora. |
 
 ### Primeiros passos no sistema
 
 1. **Configurações:** preencha o valor da mensalidade de cada invernada e confira o dia limite e a regra.
 2. **Pessoas:** cadastre os dançarinos, com a função Dançarino e as invernadas.
 3. **Mensalidades:** se o mês atual já tiver sido gerado antes de você cadastrar as pessoas, use **"Incluir dançarinos que faltam"**.
+4. **Configurações → Horários fixos de ensaio:** cadastre o dia e a hora de cada invernada. A agenda das próximas 4 semanas aparece sozinha em Ensaios.
+5. **Caixas:** cadastre as contas e caixinhas (de uma invernada ou de todas) com o saldo de hoje. A partir daí, cada pagamento pergunta em qual caixa o dinheiro entrou.
 
 ## Comandos úteis
 
@@ -38,6 +40,7 @@ docker compose run --rm web pytest                      # testes
 docker compose run --rm web ruff check .                # lint
 docker compose run --rm web ruff format .               # formatação
 docker compose run --rm web python manage.py gerar_mensalidades
+docker compose run --rm web python manage.py gerar_ensaios       # agenda dos horários fixos
 docker compose run --rm web python manage.py createsuperuser   # usuário da área técnica (/admin/)
 docker compose logs -f agendador                        # o que a rotina fez
 docker compose down                                     # para tudo (os dados continuam)
@@ -54,6 +57,7 @@ cadastro/      pessoas, funções, invernadas, responsáveis
 ensaios/       ensaios e faltas (tela de chamada)
 mensalidades/  valores, regras, rotina mensal (services.py) e telas
 cobrancas/     cobranças e parcelas
+caixas/        caixas (contas, dinheiro vivo), lançamentos e transferências
 eventos/       eventos e participantes
 acervo/        pilchas e empréstimos
 coreografias/  músicas, momentos e posições no tablado (tela de escalação; arrasto em static/coreografias/tablado.js)
@@ -61,12 +65,16 @@ docs/          modelo de dados
 ```
 
 - **Regra da mensalidade:** está em `mensalidades/services.py` e tem testes em `mensalidades/tests.py`.
+- **Caixas:** as regras (sugestão de caixa, ligação com os pagamentos, transferências, extrato) estão em `caixas/services.py`, e `caixas/sinais.py` mantém o lançamento em dia quando um pagamento muda. Testes em `caixas/tests.py`.
+- **Agenda de ensaios e aviso do WhatsApp:** estão em `ensaios/services.py` e têm testes em `ensaios/test_agenda.py`.
 - **Cores e emojis das invernadas:** estão em `core/visual.py`. São só apresentação e não vão para o banco.
+- **Seletor global de invernada:** fica em `core/invernada.py` (`invernada_atual(request)` e `por_pessoa(...)`); cada tela aplica o filtro na própria view. O que cada tela mostra está em [docs/modelo-de-dados.md](docs/modelo-de-dados.md#seletor-global-de-invernada).
+- **Campos de formulário:** datas ganham calendário em português (flatpickr) e selects ganham busca e escolha múltipla em chips (Tom Select). A montagem fica em `core/static/js/campos.js` e o visual em `core/static/css/campos.css`. Para manter um campo nativo, use `data-nativo`.
 
 ## Antes de publicar fora do PC
 
 - Login e permissões.
 - Trocar `DJANGO_SECRET_KEY`, desligar `DJANGO_DEBUG` e ajustar `DJANGO_ALLOWED_HOSTS`.
 - Servir com gunicorn em vez do `runserver`.
-- Compilar o Tailwind e guardar o htmx no projeto. Hoje eles vêm de CDN, o que exige internet.
+- Compilar o Tailwind e guardar no projeto o htmx, o flatpickr e o Tom Select. Hoje eles vêm de CDN, o que exige internet.
 - Decidir onde ficam as fotos dos cartões. Hoje ficam na pasta `media/`.

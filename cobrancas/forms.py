@@ -4,6 +4,7 @@ from django import forms
 from django.utils import timezone
 
 from cadastro.models import Pessoa
+from caixas.forms import CaixaDoPagamentoMixin
 from core.forms import EstiloModelForm
 
 from .models import Cobranca, Parcela
@@ -48,9 +49,12 @@ class CobrancaForm(EstiloModelForm):
         ]
         widgets = {"data": forms.DateInput}
 
-    def __init__(self, *args, **kwargs):
+    def __init__(self, *args, invernada=None, **kwargs):
         super().__init__(*args, **kwargs)
         self.fields["pessoa"].queryset = Pessoa.objects.all()
+        if invernada and not self.is_bound and not self.initial.get("pessoa"):
+            # Com o seletor ligado, a lista mostra só quem é da invernada.
+            self.fields["pessoa"].queryset = Pessoa.objects.da_invernada(invernada)
         self.fields["pessoa"].empty_label = "Escolha a pessoa"
         self.fields["descricao"].widget.attrs["placeholder"] = "Agasalho, camisa, rifa…"
         self.fields["observacao"].widget.attrs["placeholder"] = "Combinados, condições…"
@@ -95,7 +99,7 @@ class CobrancaForm(EstiloModelForm):
             )
 
 
-class ParcelaForm(EstiloModelForm):
+class ParcelaForm(CaixaDoPagamentoMixin, EstiloModelForm):
     class Meta:
         model = Parcela
         fields = [
@@ -108,13 +112,14 @@ class ParcelaForm(EstiloModelForm):
         ]
         widgets = {"data_vencimento": forms.DateInput, "data_pagamento": forms.DateInput}
 
-    def __init__(self, *args, cobranca=None, **kwargs):
+    def __init__(self, *args, cobranca=None, invernada=None, **kwargs):
         super().__init__(*args, **kwargs)
         if cobranca is not None:
             self.instance.cobranca = cobranca
             if not self.instance.pk:
                 ultimo = cobranca.parcelas.order_by("-numero").first()
                 self.initial.setdefault("numero", (ultimo.numero + 1) if ultimo else 1)
+        self.montar_caixa(invernada)
 
     def clean(self):
         dados = super().clean()

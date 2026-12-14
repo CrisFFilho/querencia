@@ -1,0 +1,41 @@
+{% extends "core/pagina.html" %}
+{% load ctg %}
+{% block titulo_aba %}Caixas{% endblock %}
+{% block emoji %}🏦{% endblock %}
+{% block titulo_pagina %}Caixas{% endblock %}
+{% block subtitulo %}{% if ativos %}{{ total|brl }} em {{ ativos|length }} caixa{{ ativos|length|pluralize }}{% if invernada_atual %} · da {{ invernada_atual.descricao }} e de todas{% endif %}{% else %}Contas no banco, dinheiro vivo… onde o dinheiro do CTG fica.{% endif %}{% endblock %}
+{% block acoes %}
+  {% if ativos %}
+    <a href="{% url 'caixas:lancamento_criar' %}" class="btn-secundario">✍️ Lançamento</a>
+    {% if ativos|length > 1 %}<a href="{% url 'caixas:transferir' %}" class="btn-secundario">🔁 Transferir</a>{% endif %}
+  {% endif %}
+  <a href="{% url 'caixas:criar' %}" class="btn-primario">➕ Novo caixa</a>
+{% endblock %}
+
+{% block pagina %}
+  <div class="mb-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+    {% for caixa in ativos %}
+      {% include "caixas/_cartao.html" with indice=forloop.counter %}
+    {% empty %}
+      {% include "core/_vazio.html" with emoji="🐷" texto="Nenhum caixa ainda. Crie um para cada conta ou caixinha: de uma invernada ou de todas." %}
+    {% endfor %}
+  </div>
+
+  {% if recentes %}
+    <h2 class="titulo-secao mb-3">🕒 Últimos lançamentos</h2>
+    <ul class="mb-8 space-y-2">
+      {% for lancamento in recentes %}
+        {% include "caixas/_lancamento.html" with mostrar_caixa=True indice=forloop.counter %}
+      {% endfor %}
+    </ul>
+  {% endif %}
+
+  {% if inativos %}
+    <details class="surgir">
+      <summary class="cursor-pointer font-bold text-stone-500">💤 Caixas desativados ({{ inativos|length }})</summary>
+      <div class="mt-3 grid gap-4 opacity-70 sm:grid-cols-2 lg:grid-cols-3">
+        {% for caixa in inativos %}{% include "caixas/_cartao.html" %}{% endfor %}
+      </div>
+    </details>
+  {% endif %}
+{% endblock %}

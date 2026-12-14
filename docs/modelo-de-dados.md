@@ -29,6 +29,10 @@ A seta indica que a tabela guarda o id da outra (chave estrangeira).
   valores_mensalidade ──▶ invernadas
   pessoas_evento ──▶ invernadas             (opcional)
   configuracoes_mensalidade                 (uma linha só, sem ligação com outras tabelas)
+  caixas ──▶ invernadas                     (vazio = caixa de todas as invernadas)
+  lancamentos ──▶ caixas
+  lancamentos ──▶ mensalidades_pessoa       (opcional: entrada de uma mensalidade paga)
+  lancamentos ──▶ parcelas                  (opcional: entrada de uma parcela paga)
 ```
 
 ## Tabelas
@@ -126,17 +130,35 @@ O responsável também é cadastrado em `pessoas`, mesmo que não seja do CTG. N
 
 #### ensaios
 
-Uma linha por dia de ensaio de cada invernada.
+Uma linha por dia de ensaio de cada invernada, passado ou futuro (agenda).
 
 | Coluna | Tipo | Obrig. | Observação |
 |---|---|---|---|
 | id | inteiro | sim | |
 | data | data | sim | |
 | id_invernada | → invernadas | sim | |
-| is_realizado | booleano | sim | se o ensaio aconteceu ou não |
+| horario | hora | | |
+| local | texto | | |
+| is_realizado | booleano | sim | se aconteceu; num ensaio futuro, falso quer dizer cancelado |
 | observacao | texto | | |
+| id_horario_ensaio | → horarios_ensaio | | preenchido quando o ensaio foi criado pelo horário fixo |
 
 O par (`data`, `id_invernada`) não se repete.
+
+#### horarios_ensaio
+
+Horário fixo semanal de uma invernada. Gera a agenda sozinho (veja as Regras).
+
+| Coluna | Tipo | Obrig. | Observação |
+|---|---|---|---|
+| id | inteiro | sim | |
+| id_invernada | → invernadas | sim | |
+| dia_semana | inteiro | sim | 0 = segunda … 6 = domingo |
+| horario | hora | sim | |
+| local | texto | | |
+| gerado_ate | data | | até que dia a agenda já foi criada |
+
+O par (`id_invernada`, `dia_semana`) não se repete.
 
 #### faltas
 
@@ -145,7 +167,7 @@ O par (`data`, `id_invernada`) não se repete.
 | id | inteiro | sim | |
 | id_pessoa | → pessoas | sim | |
 | id_ensaio | → ensaios | sim | |
-| is_avisou | booleano | sim | se avisou antes do ensaio |
+| is_avisou | booleano | sim | se avisou antes do ensaio (em ensaio futuro, sempre verdadeiro) |
 | motivo | texto | | |
 
 - O par (`id_pessoa`, `id_ensaio`) não se repete.
@@ -192,6 +214,7 @@ Uma linha por mês.
 | id | inteiro | sim | |
 | id_pessoa | → pessoas | sim | |
 | id_mensalidade | → mensalidades | sim | |
+| id_invernada | → invernadas | | invernada que cobra: a do valor que a pessoa paga (veja as Regras); gravada na geração e pode ser trocada à mão |
 | valor | decimal | sim | calculado na geração do mês; pode ser editado à mão |
 | is_pago | booleano | sim | padrão: falso |
 | data_pagamento | data | | |
@@ -233,6 +256,42 @@ Exatamente um dos dois campos, `id_pessoa` ou `nome_devedor`, fica preenchido. I
 
 - Pagamento à vista é uma cobrança com uma parcela só.
 - O par (`id_cobranca`, `numero`) não se repete.
+
+### Caixas
+
+Onde o dinheiro do CTG fica (contas no banco, dinheiro vivo, carteiras digitais) e o que entrou e saiu de cada um.
+
+#### caixas
+
+| Coluna | Tipo | Obrig. | Observação |
+|---|---|---|---|
+| id | inteiro | sim | |
+| nome | texto | sim | "Sicredi", "Caixinha do galpão"… |
+| tipo | texto | sim | BANCO, DINHEIRO ou OUTRO |
+| id_invernada | → invernadas | | vazio = caixa de **todas** as invernadas |
+| detalhes | texto | | banco, agência, conta, chave Pix |
+| saldo_inicial | decimal | sim | quanto tinha ao começar a usar o sistema; padrão 0 |
+| is_ativo | booleano | sim | desativado some das escolhas, mas o extrato fica |
+
+- Uma invernada pode ter quantos caixas quiser. O par (`id_invernada`, `nome`) não se repete, contando "todas" como um grupo.
+- O saldo não é guardado: é `saldo_inicial` + entradas − saídas.
+- Um caixa com lançamentos não pode ser excluído (só desativado).
+
+#### lancamentos
+
+| Coluna | Tipo | Obrig. | Observação |
+|---|---|---|---|
+| id | inteiro | sim | |
+| id_caixa | → caixas | sim | |
+| tipo | texto | sim | ENTRADA ou SAIDA |
+| valor | decimal | sim | sempre positivo |
+| data | data | sim | |
+| descricao | texto | sim | |
+| id_mensalidade_pessoa | → mensalidades_pessoa | | único; a mensalidade paga que gerou a entrada |
+| id_parcela | → parcelas | | único; a parcela paga que gerou a entrada |
+| transferencia | uuid | | as duas pontas de uma transferência têm a mesma chave |
+
+Lançamento sem nenhum desses três campos é um lançamento feito à mão.
 
 ### Eventos
 
@@ -298,6 +357,7 @@ Base da tela de escalação: para cada música, uma sequência de momentos (form
 |---|---|---|---|
 | id | inteiro | sim | |
 | descricao | texto | sim | nome da música ou dança |
+| id_invernada | → invernadas | | de qual invernada é; vazio quando é de mais de uma |
 
 #### momentos
 
@@ -355,6 +415,38 @@ Cada formação dentro da música: entrada, roda, final…
 
 Mudar o valor de uma invernada ou a regra não altera os meses já gerados, porque o valor fica gravado em `mensalidades_pessoa`.
 
+### Invernada que cobra cada mensalidade
+
+Cada coordenador cuida das mensalidades da sua invernada. A linha fica com a invernada **do valor que a pessoa paga**:
+
+| Regra | Invernada que cobra |
+|---|---|
+| `PRINCIPAL` | a principal |
+| `MAIOR` | a de maior valor (a invernada base) |
+| `MENOR` | a de menor valor (a invernada base) |
+| `SOMA` | a principal |
+
+Ela é gravada em `mensalidades_pessoa.id_invernada` na geração, junto com o valor. Se a pessoa trocar de invernada depois, os meses já gerados continuam com quem cobrava na época.
+
+### Seletor global de invernada
+
+No menu dá para escolher uma invernada (fica na sessão de quem está usando; "Todas" é o padrão). Com uma escolhida:
+
+| Tela | O que aparece |
+|---|---|
+| Painel | números, mensalidade do mês, cobranças, pilchas e ensaios só da invernada |
+| Pessoas | quem está nela (principal ou não) |
+| Ensaios | os ensaios dela |
+| Mensalidades | as linhas que ela cobra, com totais próprios; "incluir os que faltam" inclui só esses |
+| Cobranças | as de pessoas dela (as de gente de fora não aparecem) |
+| Eventos | todos os eventos; participantes e contagem só da invernada |
+| Pilchas | todas as pilchas; "emprestadas" e "atrasadas" só com pessoas dela |
+| Coreografias | as músicas dela e as de mais de uma invernada |
+| Caixas | os caixas dela e os de todas; últimos lançamentos só desses caixas |
+| Configurações | tudo (não filtra) |
+
+É só um filtro de conveniência: qualquer pessoa pode trocar a invernada a qualquer momento.
+
 ### Rotina de geração das mensalidades
 
 Roda no Django quando o backend liga e depois de hora em hora (serviço `agendador` do Docker Compose, comando `gerar_mensalidades`). Não é trigger de banco. Como ela só gera o que falta, rodar várias vezes não muda nada.
@@ -383,8 +475,31 @@ para cada mês desde a última competência gerada até o mês atual:
 - incluir de uma vez todos os dançarinos ativos que ainda não estão no mês (útil na primeira vez que o sistema sobe, quando o mês é gerado antes de existir alguém cadastrado);
 - editar o valor de uma linha de `mensalidades_pessoa`.
 
+### Agenda de ensaios
+
+- Cada horário fixo (`horarios_ensaio`) cria os ensaios das próximas **4 semanas**, com o horário e o local dele. Roda ao salvar o horário em Configurações e no serviço `agendador`, de hora em hora (comando `gerar_ensaios`).
+- A geração só cria datas depois de `gerado_ate`. Por isso, um ensaio excluído à mão não volta sozinho. Se a invernada já tem ensaio criado à mão naquele dia, ele fica como está.
+- **Editar um horário fixo:** no mesmo dia da semana, os ensaios futuros dele recebem o horário e o local novos (observação e cancelamento ficam). Se mudar o dia, os futuros sem aviso de falta saem e a agenda é recriada no dia novo.
+- **Excluir um horário fixo:** os ensaios futuros dele sem aviso de falta saem da agenda. Os passados e os que já têm aviso ficam.
+- **Feriado:** abrir o ensaio e marcar "Cancelar" (`is_realizado` falso).
+- **Ensaio futuro:** a chamada só aceita "vai" ou "avisou que não vai". "Faltou sem avisar" fica liberado a partir do dia do ensaio. Avisos futuros não contam nas "faltas dos últimos 90 dias" da pessoa.
+- **Aviso do WhatsApp:** a chamada de cada ensaio tem um texto pronto (invernada, dia, hora, local, observação e quem já avisou que não vai), com botões para copiar ou abrir no WhatsApp.
+
+### Caixas e pagamentos
+
+- **Ao dar baixa** numa mensalidade ou parcela, escolhe-se o caixa onde o dinheiro entrou (obrigatório quando existe algum caixa ativo). Vem sugerido:
+  - mensalidade: o primeiro caixa da invernada que cobra;
+  - parcela: o da invernada que cobra a pessoa; se a cobrança é de alguém de fora, o da invernada do seletor;
+  - sem caixa da invernada: o primeiro caixa de todas.
+- O pagamento cria um lançamento de **entrada** com o valor e a data do pagamento. **Desfazer** o pagamento apaga o lançamento; mudar valor ou data do pagamento muda o lançamento junto; excluir a linha, a parcela ou a cobrança também o apaga.
+- Na edição de uma linha ou parcela dá para trocar o caixa ou deixar "não entrou em caixa nenhum". Pagamentos de antes dos caixas continuam sem caixa até alguém escolher um.
+- Lançamento que veio de pagamento não se edita nem se exclui pelo caixa: muda-se pelo pagamento.
+- **Transferência:** uma saída num caixa e uma entrada no outro, com a mesma chave. Não se edita; excluir uma ponta desfaz as duas.
+- Sem nenhum caixa cadastrado, o pagamento funciona como antes, sem pedir caixa.
+
 ### Validações de cadastro
 
 - Uma pessoa com a função Dançarino precisa estar em pelo menos uma invernada, com exatamente uma marcada como principal.
 - Só se registra falta em ensaio com `is_realizado` verdadeiro.
+- Em ensaio futuro, só se registra falta avisada (`is_avisou` verdadeiro).
 - Em `cobrancas`, exatamente um dos dois campos, `id_pessoa` ou `nome_devedor`, fica preenchido.

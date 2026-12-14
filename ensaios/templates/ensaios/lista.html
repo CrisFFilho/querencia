@@ -3,51 +3,37 @@
 {% block titulo_aba %}Ensaios{% endblock %}
 {% block emoji %}💃{% endblock %}
 {% block titulo_pagina %}Ensaios{% endblock %}
-{% block subtitulo %}Chamada rapidinha, direto do celular{% endblock %}
+{% block subtitulo %}Agenda e chamada rapidinha, direto do celular{% endblock %}
+{% block acoes %}<a href="{% url 'core:configuracoes' %}#horarios" class="btn-secundario">🗓️ Horários fixos</a>{% endblock %}
 
 {% block pagina %}
   <form method="post" action="{% url 'ensaios:abrir' %}"
         class="surgir mb-6 overflow-hidden rounded-[2rem] bg-gradient-to-br from-pink-400 via-rose-400 to-orange-300 p-5 text-white shadow-xl sm:p-6" style="--i: 1">
     {% csrf_token %}
-    <p class="mb-3 font-display text-xl font-semibold">🎶 Abrir a chamada de um ensaio</p>
+    <p class="font-display text-xl font-semibold">🎶 Abrir a chamada ou marcar um ensaio</p>
+    <p class="mb-3 text-sm font-bold text-white/85">Com a data de hoje, abre a chamada. Com uma data futura, o ensaio entra na agenda.</p>
     <div class="grid gap-3 sm:grid-cols-[1fr_1fr_auto]">
       {{ form.data }}
       {{ form.invernada }}
-      <button class="btn-amarelo">Fazer chamada →</button>
+      <button class="btn-amarelo">Continuar →</button>
     </div>
   </form>
 
-  <div class="surgir mb-5 flex flex-wrap gap-2" style="--i: 2">
-    <a href="{% url 'ensaios:lista' %}" class="opcao-chip {% if not invernada_id %}!bg-emerald-500 !text-white{% endif %}">🌈 Todas</a>
-    {% for inv in invernadas %}
-      <a href="?invernada={{ inv.pk }}" class="opcao-chip {% if invernada_id == inv.pk|stringformat:'s' %}!bg-emerald-500 !text-white{% endif %}">{{ inv|inv_emoji }} {{ inv.descricao }}</a>
+  <h2 class="titulo-secao surgir mb-3">🔜 Próximos</h2>
+  <div class="mb-8 grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
+    {% for e in proximos %}
+      {% include "ensaios/_cartao.html" with indice=forloop.counter|add:1 %}
+    {% empty %}
+      {% include "core/_vazio.html" with emoji="🗓️" texto="Nada na agenda. Cadastre os horários fixos em Configurações e os ensaios aparecem aqui sozinhos." %}
     {% endfor %}
   </div>
 
+  <h2 class="titulo-secao surgir mb-3">📸 Já aconteceram</h2>
   <div class="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
-    {% for e in ensaios %}
-      <a href="{% url 'ensaios:chamada' e.pk %}" class="surgir group cartao flex items-center gap-4 transition hover:-translate-y-1 hover:shadow-xl" style="--i: {{ forloop.counter|add:2 }}">
-        <div class="grid h-16 w-16 shrink-0 place-items-center rounded-2xl text-center ring-2 {{ e.invernada|inv_cor }}">
-          <div>
-            <div class="font-display text-2xl font-bold leading-none">{{ e.data|date:"d" }}</div>
-            <div class="text-[11px] font-extrabold uppercase">{{ e.data|date:"M" }}</div>
-          </div>
-        </div>
-        <div class="min-w-0 flex-1">
-          <p class="font-display text-lg font-semibold">{{ e.invernada|inv_emoji }} {{ e.invernada }}</p>
-          <p class="text-sm font-semibold capitalize text-stone-400">{{ e.data|date:"l" }}</p>
-          {% if not e.is_realizado %}
-            <span class="chip mt-1 bg-stone-100 text-stone-500 ring-stone-200">🌧️ não aconteceu</span>
-          {% elif e.total_faltas %}
-            <span class="chip mt-1 bg-rose-100 text-rose-700 ring-rose-200">😢 {{ e.total_faltas }} falta{{ e.total_faltas|pluralize }}{% if e.faltas_avisadas %} · {{ e.faltas_avisadas }} avisou{% endif %}</span>
-          {% else %}
-            <span class="chip mt-1 bg-emerald-100 text-emerald-700 ring-emerald-200">🏅 todo mundo veio</span>
-          {% endif %}
-        </div>
-        <span class="text-2xl transition group-hover:translate-x-1">→</span>
-      </a>
+    {% for e in passados %}
+      {% include "ensaios/_cartao.html" with indice=forloop.counter|add:1 %}
     {% empty %}
-      {% include "core/_vazio.html" with emoji="🎻" texto="Nenhum ensaio ainda. Abra a chamada ali em cima!" %}
+      {% include "core/_vazio.html" with emoji="🎻" texto="Nenhum ensaio passado ainda." %}
     {% endfor %}
   </div>
 {% endblock %}

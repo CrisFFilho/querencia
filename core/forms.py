@@ -27,6 +27,9 @@ class EstiloFormMixin:
             if isinstance(widget, forms.DateInput):
                 widget.input_type = "date"
                 widget.format = "%Y-%m-%d"
+            if isinstance(widget, forms.TimeInput):
+                widget.input_type = "time"
+                widget.format = "%H:%M"
             if isinstance(widget, forms.Textarea):
                 widget.attrs["rows"] = 3
             if isinstance(widget, forms.FileInput):

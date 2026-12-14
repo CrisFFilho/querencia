@@ -58,6 +58,7 @@ NAVEGACAO = [
         "secao": "cobrancas",
         "cor": "orange",
     },
+    {"nome": "Caixas", "emoji": "🏦", "url": "caixas:lista", "secao": "caixas", "cor": "indigo"},
     {"nome": "Eventos", "emoji": "🎉", "url": "eventos:lista", "secao": "eventos", "cor": "violet"},
     {
         "nome": "Coreografias",

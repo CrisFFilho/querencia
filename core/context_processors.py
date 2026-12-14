@@ -1,5 +1,8 @@
 from django.urls import reverse
 
+from cadastro.models import Invernada
+
+from .invernada import invernada_atual
 from .visual import CORES, NAVEGACAO
 
 
@@ -18,3 +21,11 @@ def navegacao(request):
         for item in NAVEGACAO
     ]
     return {"navegacao": itens}
+
+
+def invernada(request):
+    """Seletor global de invernada: a escolhida e as opções do menu."""
+    return {
+        "invernada_atual": invernada_atual(request),
+        "invernadas_menu": Invernada.objects.all(),
+    }

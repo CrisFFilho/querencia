@@ -6,7 +6,9 @@ from django.shortcuts import get_object_or_404, render
 from django.urls import reverse, reverse_lazy
 from django.views.decorators.http import require_POST
 
-from core.forms import PagamentoForm
+from caixas.forms import PagamentoForm
+from caixas.services import sincronizar, sugestao_para
+from core.invernada import invernada_atual, por_pessoa
 from core.views_genericas import CriarView, EditarView, ExcluirView, avisar
 
 from .forms import CobrancaForm, ParcelaForm
@@ -34,7 +36,10 @@ def lista(request):
     situacao = request.GET.get("situacao", "abertas")
     q = request.GET.get("q", "").strip()
 
-    cobrancas = _com_totais(Cobranca.objects.select_related("pessoa"))
+    # Com uma invernada no seletor, só as cobranças de pessoas dela (as de fora não aparecem).
+    cobrancas = _com_totais(
+        por_pessoa(Cobranca.objects.select_related("pessoa"), invernada_atual(request))
+    )
     if tipo == "internas":
         cobrancas = cobrancas.filter(pessoa__isnull=False)
     elif tipo == "externas":
@@ -70,7 +75,7 @@ def detalhe(request, pk):
     return render(
         request,
         "cobrancas/detalhe.html",
-        {"cobranca": cobranca, "parcelas": cobranca.parcelas.all()},
+        {"cobranca": cobranca, "parcelas": cobranca.parcelas.select_related("lancamento__caixa")},
     )
 
 
@@ -82,6 +87,9 @@ class CobrancaCriar(CriarView):
     titulo = "Nova cobrança"
     subtitulo = "Agasalhos, camisas, rifas… tudo o que devem ao CTG."
     mensagem_sucesso = "Cobrança criada! 🧾"
+
+    def get_form_kwargs(self):
+        return {**super().get_form_kwargs(), "invernada": invernada_atual(self.request)}
 
     def get_initial(self):
         inicial = super().get_initial()
@@ -127,20 +135,22 @@ def parcela(request, pk):
 
 
 def parcela_pagar(request, pk):
-    parcela = get_object_or_404(Parcela.objects.select_related("cobranca"), pk=pk)
+    parcela = get_object_or_404(Parcela.objects.select_related("cobranca__pessoa"), pk=pk)
+    sugestao = sugestao_para(parcela, invernada_atual(request))
     if request.method == "POST":
-        form = PagamentoForm(request.POST)
+        form = PagamentoForm(request.POST, sugestao=sugestao)
         if form.is_valid():
             parcela.is_pago = True
             parcela.data_pagamento = form.cleaned_data["data_pagamento"]
             parcela.forma_pagamento = form.cleaned_data["forma_pagamento"]
             parcela.save()
+            sincronizar(parcela, form.cleaned_data.get("caixa"))
             quitou = parcela.cobranca.saldo <= 0
             texto = "Cobrança quitada! 🏆" if quitou else f"Parcela {parcela.numero} paga! 🎉"
             resposta = _render_parcela(request, parcela, brilhar=True)
             return avisar(resposta, texto, confete=True)
     else:
-        form = PagamentoForm()
+        form = PagamentoForm(sugestao=sugestao)
     return _render_parcela(request, parcela, pagando=True, form=form)
 
 
@@ -166,7 +176,11 @@ class ParcelaCriar(CriarView):
         return super().dispatch(request, *args, **kwargs)
 
     def get_form_kwargs(self):
-        return {**super().get_form_kwargs(), "cobranca": self.cobranca}
+        return {
+            **super().get_form_kwargs(),
+            "cobranca": self.cobranca,
+            "invernada": invernada_atual(self.request),
+        }
 
     def get_success_url(self):
         return reverse("cobrancas:detalhe", args=[self.cobranca.pk])
@@ -182,7 +196,11 @@ class ParcelaEditar(EditarView):
         return f"Parcela {self.object.numero} · {self.object.cobranca.descricao}"
 
     def get_form_kwargs(self):
-        return {**super().get_form_kwargs(), "cobranca": self.object.cobranca}
+        return {
+            **super().get_form_kwargs(),
+            "cobranca": self.object.cobranca,
+            "invernada": invernada_atual(self.request),
+        }
 
     def get_success_url(self):
         return reverse("cobrancas:detalhe", args=[self.object.cobranca_id])

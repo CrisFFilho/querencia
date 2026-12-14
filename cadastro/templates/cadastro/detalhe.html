@@ -142,7 +142,8 @@
         {% for f in faltas %}
           <li class="rounded-2xl bg-stone-50 px-3 py-2 text-sm font-semibold">
             <span class="font-bold">{{ f.ensaio.data|date:"d/m" }}</span> · {{ f.ensaio.invernada }}
-            {% if f.is_avisou %}<span class="chip ml-1 bg-sky-100 text-sky-700 ring-sky-200">📣 avisou</span>{% else %}<span class="chip ml-1 bg-rose-100 text-rose-700 ring-rose-200">🤐 não avisou</span>{% endif %}
+            {% if f.ensaio.is_futuro %}<span class="chip ml-1 bg-violet-100 text-violet-700 ring-violet-200">📅 avisou que vai faltar</span>
+            {% elif f.is_avisou %}<span class="chip ml-1 bg-sky-100 text-sky-700 ring-sky-200">📣 avisou</span>{% else %}<span class="chip ml-1 bg-rose-100 text-rose-700 ring-rose-200">🤐 não avisou</span>{% endif %}
             {% if f.motivo %}<p class="mt-0.5 text-stone-500">{{ f.motivo }}</p>{% endif %}
           </li>
         {% empty %}

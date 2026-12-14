@@ -1,5 +1,5 @@
 {# Desenha um campo de formulário conforme o tipo. Variável: field #}
-<div class="{% if field.widget_type == 'textarea' or field.widget_type == 'checkboxselectmultiple' or field.widget_type == 'radioselect' %}sm:col-span-2{% endif %}">
+<div class="{% if field.widget_type == 'textarea' or field.widget_type == 'checkboxselectmultiple' or field.widget_type == 'radioselect' or field.widget_type == 'selectmultiple' %}sm:col-span-2{% endif %}">
   {% if field.widget_type == 'checkbox' %}
     <label class="flex cursor-pointer items-center gap-3 rounded-2xl bg-stone-50 px-4 py-3 ring-1 ring-stone-200 transition hover:bg-emerald-50 hover:ring-emerald-200">
       {{ field }}

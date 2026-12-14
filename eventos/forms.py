@@ -34,10 +34,14 @@ class ParticipanteForm(EstiloModelForm):
         fields = ["pessoa", "invernada", "observacao"]
         widgets = {"observacao": forms.TextInput}
 
-    def __init__(self, *args, evento=None, **kwargs):
+    def __init__(self, *args, evento=None, invernada=None, **kwargs):
         super().__init__(*args, **kwargs)
         self.instance.evento = evento
         self.fields["pessoa"].queryset = Pessoa.objects.ativos()
+        if invernada and not self.is_bound:
+            # Com o seletor ligado, a lista mostra só quem é da invernada, já marcada.
+            self.fields["pessoa"].queryset = Pessoa.objects.ativos().da_invernada(invernada)
+            self.initial.setdefault("invernada", invernada)
         self.fields["pessoa"].empty_label = "Escolha a pessoa"
         self.fields["invernada"].queryset = Invernada.objects.all()
         self.fields["invernada"].empty_label = "Invernada (opcional)"

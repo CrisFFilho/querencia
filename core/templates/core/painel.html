@@ -11,7 +11,14 @@
     <div class="relative">
       <p class="font-bold text-white/90">{{ hoje|date:"l, d \d\e F"|capfirst }}</p>
       <h1 class="mt-1 font-display text-4xl font-bold sm:text-5xl">{{ saudacao }} <span class="pulinho">{{ emoji_saudacao }}</span></h1>
-      <p class="mt-2 max-w-lg text-lg font-semibold text-white/90">O galpão tem <strong>{{ total_ativos }}</strong> pessoa{{ total_ativos|pluralize }} ativa{{ total_ativos|pluralize }}, e <strong>{{ total_dancarinos }}</strong> estão dançando.</p>
+      <p class="mt-2 max-w-lg text-lg font-semibold text-white/90">{% if invernada_atual %}A invernada {{ invernada_atual.descricao }} tem{% else %}O galpão tem{% endif %} <strong>{{ total_ativos }}</strong> pessoa{{ total_ativos|pluralize }} ativa{{ total_ativos|pluralize }}, e <strong>{{ total_dancarinos }}</strong> estão dançando.</p>
+      {% if proximo_ensaio %}
+        <a href="{% url 'ensaios:chamada' proximo_ensaio.pk %}" class="mt-4 inline-flex flex-wrap items-center gap-x-2 rounded-2xl bg-white/25 px-4 py-2 font-bold transition hover:bg-white/40">
+          <span>📅 Próximo ensaio:</span>
+          <span>{{ proximo_ensaio.invernada|inv_emoji }} {{ proximo_ensaio.invernada }} · {% if proximo_ensaio.is_hoje %}hoje{% else %}{{ proximo_ensaio.data|date:"l, d/m" }}{% endif %}{% if proximo_ensaio.horario %} às {{ proximo_ensaio.hora_curta }}{% endif %}{% if proximo_ensaio.local %} · 📍 {{ proximo_ensaio.local }}{% endif %}</span>
+          {% if proximo_ensaio.faltas_avisadas %}<span class="text-white/85">· 📣 {{ proximo_ensaio.faltas_avisadas }} {{ proximo_ensaio.faltas_avisadas|pluralize:"avisou que não vai,avisaram que não vão" }}</span>{% endif %}
+        </a>
+      {% endif %}
       <div class="mt-5 flex flex-wrap gap-2">
         <a href="{% url 'ensaios:lista' %}" class="btn-amarelo">💃 Fazer chamada</a>
         <a href="{% url 'mensalidades:lista' %}" class="rounded-2xl bg-white/25 px-4 py-2.5 font-display font-semibold transition hover:-translate-y-0.5 hover:bg-white/40">💸 Registrar pagamento</a>
@@ -64,15 +71,22 @@
     </a>
   </div>
 
-  {# Invernadas #}
-  <h2 class="titulo-secao surgir mb-3">💃 Invernadas</h2>
+  {# Invernadas: tocar numa escolhe ela no seletor global (tocar de novo volta para todas) #}
+  <h2 class="titulo-secao surgir mb-3">💃 Invernadas <span class="text-sm font-semibold text-stone-400">· toque para ver só uma</span></h2>
   <div class="mb-6 flex gap-3 overflow-x-auto pb-2 lg:grid lg:grid-cols-7 lg:overflow-visible">
     {% for inv in invernadas %}
-      <a href="{% url 'cadastro:lista' %}?invernada={{ inv.pk }}" class="surgir group min-w-32 flex-1 rounded-3xl lg:min-w-0 lg:px-2 p-4 text-center ring-2 transition hover:-translate-y-1 hover:shadow-lg {{ inv|inv_cor }}" style="--i: {{ forloop.counter|add:4 }}">
-        <div class="text-4xl transition group-hover:scale-125 group-hover:rotate-6">{{ inv|inv_emoji }}</div>
-        <div class="mt-1 font-display font-semibold">{{ inv.descricao }}</div>
-        <div class="text-sm font-extrabold opacity-70">{{ inv.total }} pessoa{{ inv.total|pluralize }}</div>
-      </a>
+      {% with escolhida=invernada_atual.pk|default:0 %}
+      <form method="post" action="{% url 'core:invernada' %}" class="contents">
+        {% csrf_token %}
+        <input type="hidden" name="invernada" value="{% if escolhida == inv.pk %}{% else %}{{ inv.pk }}{% endif %}">
+        <button class="surgir group min-w-32 flex-1 cursor-pointer rounded-3xl lg:min-w-0 lg:px-2 p-4 text-center ring-2 transition hover:-translate-y-1 hover:shadow-lg {{ inv|inv_cor }} {% if escolhida == inv.pk %}shadow-lg ring-4 -translate-y-1{% elif invernada_atual %}grayscale-[70%] hover:grayscale-0{% endif %}"
+                style="--i: {{ forloop.counter|add:4 }}" {% if escolhida == inv.pk %}aria-pressed="true" title="Voltar a ver todas"{% else %}title="Ver só a {{ inv.descricao }}"{% endif %}>
+          <div class="text-4xl transition group-hover:scale-125 group-hover:rotate-6">{{ inv|inv_emoji }}</div>
+          <div class="mt-1 font-display font-semibold">{{ inv.descricao }}</div>
+          <div class="text-sm font-extrabold opacity-70">{{ inv.total }} pessoa{{ inv.total|pluralize }}</div>
+        </button>
+      </form>
+      {% endwith %}
     {% endfor %}
   </div>
 

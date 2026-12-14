@@ -11,7 +11,7 @@ from django.db import IntegrityError, transaction
 from django.utils import timezone
 from simple_history.utils import bulk_create_with_history
 
-from cadastro.models import Pessoa, PessoaInvernada
+from cadastro.models import Invernada, Pessoa, PessoaInvernada
 
 from .models import (
     ConfiguracaoMensalidade,
@@ -28,6 +28,7 @@ class ErroMensalidade(Exception):
 
 @dataclass(frozen=True)
 class _Invernada:
+    id: int
     nome: str
     valor: Decimal
     acrescimo: Decimal
@@ -46,7 +47,11 @@ def _invernadas_da_pessoa(pessoa: Pessoa, valores: dict[int, ValorMensalidade]) 
             )
         resultado.append(
             _Invernada(
-                v.invernada.descricao, valor.valor, valor.acrescimo_como_extra, v.is_principal
+                v.invernada_id,
+                v.invernada.descricao,
+                valor.valor,
+                valor.acrescimo_como_extra,
+                v.is_principal,
             )
         )
     return resultado
@@ -57,6 +62,18 @@ def calcular_valor(
     config: ConfiguracaoMensalidade | None = None,
     valores: dict[int, ValorMensalidade] | None = None,
 ) -> Decimal:
+    return calcular(pessoa, config, valores)[0]
+
+
+def calcular(
+    pessoa: Pessoa,
+    config: ConfiguracaoMensalidade | None = None,
+    valores: dict[int, ValorMensalidade] | None = None,
+) -> tuple[Decimal, int]:
+    """Valor da mensalidade e a invernada que cobra (a do valor que a pessoa paga).
+
+    Principal: a principal. Maior/menor: a que deu o valor base. Soma: a principal.
+    """
     config = config or ConfiguracaoMensalidade.carregar()
     if valores is None:
         valores = {v.invernada_id: v for v in ValorMensalidade.objects.all()}
@@ -67,7 +84,8 @@ def calcular_valor(
 
     regra = config.regra_multiplas_invernadas
     if regra == RegraMultiplasInvernadas.SOMA:
-        return sum((i.valor for i in invernadas), Decimal("0"))
+        quem_cobra = next((i for i in invernadas if i.is_principal), invernadas[0])
+        return sum((i.valor for i in invernadas), Decimal("0")), quem_cobra.id
 
     if regra == RegraMultiplasInvernadas.PRINCIPAL:
         principais = [i for i in invernadas if i.is_principal]
@@ -81,7 +99,16 @@ def calcular_valor(
         base = min(invernadas, key=lambda i: (i.valor, not i.is_principal))
 
     extras = [i for i in invernadas if i is not base]
-    return base.valor + sum((i.acrescimo for i in extras), Decimal("0"))
+    return base.valor + sum((i.acrescimo for i in extras), Decimal("0")), base.id
+
+
+def invernada_que_cobra(pessoa: Pessoa) -> int | None:
+    """Pela regra, se der para calcular; senão, a principal (ou a primeira) do cadastro."""
+    try:
+        return calcular(pessoa)[1]
+    except ErroMensalidade:
+        vinculo = PessoaInvernada.objects.filter(pessoa=pessoa).order_by("-is_principal", "id")
+        return vinculo.values_list("invernada_id", flat=True).first()
 
 
 def _proximo_mes(d: date) -> date:
@@ -105,14 +132,16 @@ def criar_mensalidade(
             data_limite=data_limite or competencia.replace(day=config.dia_limite),
             observacao=observacao,
         )
-        linhas = [
-            MensalidadePessoa(
-                pessoa=p, mensalidade=mensalidade, valor=calcular_valor(p, config, valores)
-            )
-            for p in dancarinos_ativos()
-        ]
+        linhas = [_nova_linha(mensalidade, p, config, valores) for p in dancarinos_ativos()]
         bulk_create_with_history(linhas, MensalidadePessoa)
     return mensalidade
+
+
+def _nova_linha(mensalidade, pessoa, config=None, valores=None) -> MensalidadePessoa:
+    valor, invernada_id = calcular(pessoa, config, valores)
+    return MensalidadePessoa(
+        pessoa=pessoa, mensalidade=mensalidade, valor=valor, invernada_id=invernada_id
+    )
 
 
 def meses_pendentes(hoje: date | None = None) -> list[date]:
@@ -146,23 +175,41 @@ def incluir_pessoa(mensalidade: Mensalidade, pessoa: Pessoa) -> MensalidadePesso
     """Inclui uma pessoa numa mensalidade já gerada (ex.: dançarino que entrou no meio do mês)."""
     if MensalidadePessoa.objects.filter(mensalidade=mensalidade, pessoa=pessoa).exists():
         raise ErroMensalidade(f"{pessoa} já está na mensalidade de {mensalidade}.")
-    return MensalidadePessoa.objects.create(
-        mensalidade=mensalidade, pessoa=pessoa, valor=calcular_valor(pessoa)
-    )
+    linha = _nova_linha(mensalidade, pessoa)
+    linha.save()
+    return linha
 
 
-def incluir_faltantes(mensalidade: Mensalidade) -> list[MensalidadePessoa]:
-    """Inclui no mês todos os dançarinos ativos que ainda não estão nele, tudo ou nada."""
+def faltantes(mensalidade: Mensalidade, invernada: Invernada | None = None) -> list:
+    """Linhas (ainda não salvas) dos dançarinos ativos que faltam no mês.
+
+    Com invernada, só os que essa invernada cobra. Pode levantar ErroMensalidade.
+    """
     config = ConfiguracaoMensalidade.carregar()
     valores = {v.invernada_id: v for v in ValorMensalidade.objects.all()}
     ja_estao = mensalidade.linhas.values_list("pessoa_id", flat=True)
+    pessoas = dancarinos_ativos().exclude(pk__in=ja_estao).da_invernada(invernada)
+    linhas = [_nova_linha(mensalidade, p, config, valores) for p in pessoas]
+    if invernada is not None:
+        linhas = [linha for linha in linhas if linha.invernada_id == invernada.pk]
+    return linhas
+
+
+def contar_faltantes(mensalidade: Mensalidade, invernada: Invernada | None = None) -> int:
+    """Para o aviso da tela. Se o cadastro ainda trava o cálculo, conta quem está na invernada."""
+    try:
+        return len(faltantes(mensalidade, invernada))
+    except ErroMensalidade:
+        ja_estao = mensalidade.linhas.values_list("pessoa_id", flat=True)
+        return dancarinos_ativos().exclude(pk__in=ja_estao).da_invernada(invernada).count()
+
+
+def incluir_faltantes(
+    mensalidade: Mensalidade, invernada: Invernada | None = None
+) -> list[MensalidadePessoa]:
+    """Inclui no mês os dançarinos ativos que ainda não estão nele, tudo ou nada."""
     with transaction.atomic():
-        novas = [
-            MensalidadePessoa(
-                pessoa=p, mensalidade=mensalidade, valor=calcular_valor(p, config, valores)
-            )
-            for p in dancarinos_ativos().exclude(pk__in=ja_estao)
-        ]
+        novas = faltantes(mensalidade, invernada)
         bulk_create_with_history(novas, MensalidadePessoa)
     return novas
 
