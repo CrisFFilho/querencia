@@ -25,6 +25,26 @@ O Compose sobe quatro serviços:
 | `web` | O sistema, em http://localhost:8000. Recarrega sozinho quando o código muda. |
 | `agendador` | Roda `gerar_mensalidades` e `gerar_ensaios` (agenda dos horários fixos) ao subir e depois de hora em hora. |
 
+### No celular
+
+O sistema pode ser instalado na tela inicial ("Adicionar à tela inicial" no Safari ou no Chrome) e abre como um app, com ícone próprio.
+
+Por padrão o Docker só atende o próprio PC. Para o celular alcançar o PC **numa rede de confiança (a de casa)**, crie o arquivo `docker-compose.celular.yml` (ele fica fora do git):
+
+```yaml
+services:
+  web:
+    ports:
+      - "0.0.0.0:8080:8000"
+    environment:
+      DJANGO_ALLOWED_HOSTS: "*"
+```
+
+- Ligar: `docker compose -f docker-compose.yml -f docker-compose.celular.yml up -d`. No celular, abra `http://<IP do PC>:8080`.
+- Desligar: `docker compose up -d`.
+
+Ainda não há login: qualquer aparelho na mesma rede que souber o endereço consegue abrir. Nunca ligue na rede do trabalho nem num Wi-Fi público.
+
 ### Primeiros passos no sistema
 
 1. **Configurações:** preencha o valor da mensalidade de cada invernada e confira o dia limite e a regra.
