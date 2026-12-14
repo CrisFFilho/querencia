@@ -3,7 +3,7 @@
 {# Variáveis: competencia, mes_atual, mes_anterior, mes_seguinte, meses_do_ano #}
 <nav class="surgir mb-5 flex items-center gap-2" aria-label="Meses" style="--i: 1">
   <a href="{% url 'mensalidades:mes' mes_anterior.year mes_anterior.month %}" class="btn-secundario btn-mini shrink-0" title="{{ mes_anterior|date:'F Y'|capfirst }}" aria-label="Mês anterior">‹</a>
-  <div class="flex min-w-0 flex-1 gap-1.5 overflow-x-auto pb-1 [scrollbar-width:thin]" data-meses>
+  <div class="-my-1 flex min-w-0 flex-1 gap-1.5 overflow-x-auto px-0.5 py-1.5 [scrollbar-width:thin]" data-meses>
     {% for item in meses_do_ano %}
       {% with c=item.competencia m=item.mensalidade %}
       <a href="{% url 'mensalidades:mes' c.year c.month %}"
