@@ -208,12 +208,15 @@ def _preencher_contatos(lista: list[Devedor]) -> None:
 
 
 def mensagem_devedor(dev: Devedor) -> str:
-    """Mensagem para mandar direto para quem deve (ou para o responsável financeiro)."""
+    """Mensagem para mandar direto para quem deve (ou para o responsável financeiro).
+
+    Sem emoji: o WhatsApp do Windows estraga emojis que chegam pelo link (viram '�').
+    """
     if dev.contato:
-        oi = f"Oi, {_primeiro_nome(dev.contato)}! Tudo bem? 🐎"
+        oi = f"Oi, {_primeiro_nome(dev.contato)}! Tudo bem?"
         sobre = f"Passando para lembrar das pendências de {_primeiro_nome(dev.nome)} no CTG:"
     else:
-        oi = f"Oi, {_primeiro_nome(dev.nome)}! Tudo bem? 🐎"
+        oi = f"Oi, {_primeiro_nome(dev.nome)}! Tudo bem?"
         sobre = "Passando para lembrar das suas pendências no CTG:"
     linhas = [oi, sobre]
     linhas += [f"• {d.descricao}: {brl(d.valor)}" for d in dev.dividas]
@@ -228,7 +231,7 @@ def mensagem_grupo(grupo: Grupo) -> str:
     titulo = (
         f"*Pendências da {grupo.titulo}*" if grupo.invernada else f"*Pendências: {grupo.titulo}*"
     )
-    linhas = [f"{grupo.emoji} {titulo}"]
+    linhas = [titulo]
     for dev in grupo.devedores:
         partes = []
         qtd_m = sum(1 for d in dev.dividas if d.tipo == "mensalidade")

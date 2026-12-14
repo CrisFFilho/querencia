@@ -109,7 +109,7 @@ def test_mensagem_vai_para_o_responsavel_financeiro(cenario):
     assert beto.contato == "Clara Souza"
     assert beto.link_whatsapp == "https://wa.me/5551987654321"
     assert beto.mensagem.startswith(
-        "Oi, Clara! Tudo bem? 🐎\nPassando para lembrar das pendências de Beto"
+        "Oi, Clara! Tudo bem?\nPassando para lembrar das pendências de Beto"
     )
     assert "• Mensalidade de dezembro/2026: R$ 30,00" in beto.mensagem
     assert "*Pendências da Juvenil*" in juvenil.mensagem
@@ -159,3 +159,11 @@ def test_pagina_abre_e_traz_os_botoes(client, cenario, monkeypatch):
 def test_pagina_vazia(client, db):
     resposta = client.get(reverse("cobrancas:devedores"))
     assert "Ninguém está devendo" in resposta.content.decode()
+
+
+def test_mensagens_sem_emoji_porque_o_whatsapp_do_windows_estraga(cenario):
+    """Emoji fora do plano básico (como 🐎) chega como '�' quando o texto vai pelo link."""
+    for grupo in devedores(cenario["depois"]):
+        textos = [grupo.mensagem] + [d.mensagem for d in grupo.devedores]
+        for texto in textos:
+            assert all(ord(c) <= 0xFFFF for c in texto), texto
