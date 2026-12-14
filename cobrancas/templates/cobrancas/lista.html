@@ -4,7 +4,10 @@
 {% block emoji %}🧾{% endblock %}
 {% block titulo_pagina %}Cobranças{% endblock %}
 {% block subtitulo %}{{ em_aberto|brl }} para receber nesta lista{% endblock %}
-{% block acoes %}<a href="{% url 'cobrancas:criar' %}" class="btn-primario">➕ Nova cobrança</a>{% endblock %}
+{% block acoes %}
+  <a href="{% url 'cobrancas:devedores' %}" class="btn-secundario">📣 Quem está devendo</a>
+  <a href="{% url 'cobrancas:criar' %}" class="btn-primario">➕ Nova cobrança</a>
+{% endblock %}
 
 {% block pagina %}
   <form method="get" class="surgir cartao mb-6 space-y-3" style="--i: 1"

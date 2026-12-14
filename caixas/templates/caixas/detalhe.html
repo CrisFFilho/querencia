@@ -32,16 +32,39 @@
     {% endif %}
   </section>
 
-  <div class="surgir mb-4 flex flex-wrap items-center justify-between gap-3">
+  <div class="surgir relative z-30 mb-4 flex flex-wrap items-center justify-between gap-3">
     <div class="flex items-center gap-2">
       <a href="?mes={{ mes_anterior|date:'Y-m' }}" class="btn-secundario btn-mini" aria-label="Mês anterior">◀</a>
       <h2 class="titulo-secao min-w-36 text-center">{{ mes|date:"F Y"|capfirst }}</h2>
       <a href="?mes={{ mes_seguinte|date:'Y-m' }}" class="btn-secundario btn-mini" aria-label="Mês seguinte">▶</a>
       {% if not is_mes_atual %}<a href="?" class="text-sm font-bold text-indigo-600 hover:underline">hoje</a>{% endif %}
     </div>
-    <div class="flex flex-wrap gap-2 text-sm font-bold">
+    <div class="flex flex-wrap items-center gap-2 text-sm font-bold">
       <span class="chip bg-emerald-100 text-emerald-700 ring-emerald-200">➕ {{ entradas|brl }}</span>
       <span class="chip bg-rose-100 text-rose-700 ring-rose-200">➖ {{ saidas|brl }}</span>
+      {# Prestação de contas: o mês que está na tela ou o ano inteiro #}
+      <details class="relative" data-exportar>
+        <summary class="btn-secundario btn-mini cursor-pointer list-none">⬇️ Exportar</summary>
+        <div class="absolute right-0 z-20 mt-2 w-64 space-y-3 rounded-2xl bg-white p-4 shadow-xl ring-1 ring-stone-900/10">
+          {% with m=mes|date:"Y-m" a=mes|date:"Y" %}
+          <div>
+            <p class="text-xs font-extrabold uppercase tracking-wide text-stone-400">{{ mes|date:"F Y"|capfirst }}</p>
+            <div class="mt-1 flex gap-2">
+              <a href="{% url 'caixas:excel' caixa.pk %}?mes={{ m }}" hx-boost="false" class="btn-secundario btn-mini">📊 Excel</a>
+              <a href="{% url 'caixas:imprimir' caixa.pk %}?mes={{ m }}" target="_blank" rel="noopener" hx-boost="false" class="btn-secundario btn-mini">🖨️ PDF</a>
+            </div>
+          </div>
+          <div>
+            <p class="text-xs font-extrabold uppercase tracking-wide text-stone-400">Ano de {{ a }}</p>
+            <div class="mt-1 flex gap-2">
+              <a href="{% url 'caixas:excel' caixa.pk %}?ano={{ a }}" hx-boost="false" class="btn-secundario btn-mini">📊 Excel</a>
+              <a href="{% url 'caixas:imprimir' caixa.pk %}?ano={{ a }}" target="_blank" rel="noopener" hx-boost="false" class="btn-secundario btn-mini">🖨️ PDF</a>
+            </div>
+          </div>
+          {% endwith %}
+          <p class="text-xs font-semibold text-stone-400">No PDF, escolha “Salvar como PDF” na janela de impressão.</p>
+        </div>
+      </details>
     </div>
   </div>
 

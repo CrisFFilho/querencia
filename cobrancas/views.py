@@ -4,6 +4,7 @@ from django.db.models import Count, DecimalField, OuterRef, Q, Subquery, Sum, Va
 from django.db.models.functions import Coalesce
 from django.shortcuts import get_object_or_404, render
 from django.urls import reverse, reverse_lazy
+from django.utils import timezone
 from django.views.decorators.http import require_POST
 
 from caixas.forms import PagamentoForm
@@ -11,6 +12,7 @@ from caixas.services import sincronizar, sugestao_para
 from core.invernada import invernada_atual, por_pessoa
 from core.views_genericas import CriarView, EditarView, ExcluirView, avisar
 
+from .devedores import devedores as listar_devedores
 from .forms import CobrancaForm, ParcelaForm
 from .models import Cobranca, Parcela
 
@@ -212,3 +214,19 @@ class ParcelaExcluir(ExcluirView):
 
     def get_success_url(self):
         return reverse("cobrancas:detalhe", args=[self.object.cobranca_id])
+
+
+def devedores(request):
+    """Quem está com mensalidade ou parcela vencida, por invernada, com mensagens prontas."""
+    hoje = timezone.localdate()
+    grupos = listar_devedores(hoje, invernada_atual(request))
+    return render(
+        request,
+        "cobrancas/devedores.html",
+        {
+            "hoje": hoje,
+            "grupos": grupos,
+            "total": sum((g.total for g in grupos), Decimal("0")),
+            "qtd_devedores": sum(len(g.devedores) for g in grupos),
+        },
+    )

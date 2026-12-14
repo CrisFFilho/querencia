@@ -56,7 +56,7 @@ core/          layout, painel, configurações, peças reaproveitadas (formulár
 cadastro/      pessoas, funções, invernadas, responsáveis
 ensaios/       ensaios e faltas (tela de chamada)
 mensalidades/  valores, regras, rotina mensal (services.py) e telas
-cobrancas/     cobranças e parcelas
+cobrancas/     cobranças, parcelas e a lista de quem está devendo
 caixas/        caixas (contas, dinheiro vivo), lançamentos e transferências
 eventos/       eventos e participantes
 acervo/        pilchas e empréstimos
@@ -67,6 +67,8 @@ docs/          modelo de dados
 - **Regra da mensalidade:** está em `mensalidades/services.py` e tem testes em `mensalidades/tests.py`.
 - **Caixas:** as regras (sugestão de caixa, ligação com os pagamentos, transferências, extrato) estão em `caixas/services.py`, e `caixas/sinais.py` mantém o lançamento em dia quando um pagamento muda. Testes em `caixas/tests.py`.
 - **Agenda de ensaios e aviso do WhatsApp:** estão em `ensaios/services.py` e têm testes em `ensaios/test_agenda.py`.
+- **Quem está devendo** (`/cobrancas/devedores/`): mensalidades e parcelas vencidas por invernada, com a mensagem de cobrança pronta (vai para o responsável financeiro, se houver). Regras em `cobrancas/devedores.py`, testes em `cobrancas/test_devedores.py`.
+- **Extrato do caixa em Excel e PDF:** `caixas/exportar.py` (mês ou ano; o PDF é a página de impressão do navegador). Testes em `caixas/test_exportar.py`.
 - **Cores e emojis das invernadas:** estão em `core/visual.py`. São só apresentação e não vão para o banco.
 - **Seletor global de invernada:** fica em `core/invernada.py` (`invernada_atual(request)` e `por_pessoa(...)`); cada tela aplica o filtro na própria view. O que cada tela mostra está em [docs/modelo-de-dados.md](docs/modelo-de-dados.md#seletor-global-de-invernada).
 - **Campos de formulário:** datas ganham calendário em português (flatpickr) e selects ganham busca e escolha múltipla em chips (Tom Select). A montagem fica em `core/static/js/campos.js` e o visual em `core/static/css/campos.css`. Para manter um campo nativo, use `data-nativo`.
