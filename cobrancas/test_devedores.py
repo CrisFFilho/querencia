@@ -167,3 +167,13 @@ def test_mensagens_sem_emoji_porque_o_whatsapp_do_windows_estraga(cenario):
         textos = [grupo.mensagem] + [d.mensagem for d in grupo.devedores]
         for texto in textos:
             assert all(ord(c) <= 0xFFFF for c in texto), texto
+
+
+def test_botao_cobrar_na_lista_de_mensalidades(client, cenario):
+    m = cenario["mensalidade"]
+    m.linhas.filter(pessoa=cenario["ana"]).update(is_pago=True)
+    url = reverse("mensalidades:mes", args=[m.competencia.year, m.competencia.month])
+    html = client.get(url).content.decode()
+    assert html.count("🟢 Cobrar") == 1  # só a do Beto, que está em aberto
+    assert "https://wa.me/5551999991234?text=Oi%2C%20Beto%21" in html
+    assert "Mensalidade de dezembro/2026" in unquote(html)

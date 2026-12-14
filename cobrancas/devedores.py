@@ -10,6 +10,7 @@ import re
 from dataclasses import dataclass, field
 from datetime import date
 from decimal import Decimal
+from urllib.parse import quote
 
 from django.db.models import Prefetch
 from django.urls import reverse
@@ -54,6 +55,10 @@ class Devedor:
     def mensagem(self):
         return mensagem_devedor(self)
 
+    @property
+    def link_cobrar(self):
+        return f"{self.link_whatsapp}?text={quote(self.mensagem, safe='')}"
+
 
 @dataclass
 class Grupo:
@@ -92,6 +97,24 @@ def _mes(competencia: date) -> str:
     return date_format(competencia, "F/Y").lower()
 
 
+def _divida_mensalidade(linha: MensalidadePessoa) -> Divida:
+    competencia = linha.mensalidade.competencia
+    return Divida(
+        descricao=f"Mensalidade de {_mes(competencia)}",
+        valor=linha.valor,
+        vencimento=linha.mensalidade.data_limite,
+        url=reverse("mensalidades:mes", args=[competencia.year, competencia.month]),
+        tipo="mensalidade",
+    )
+
+
+def devedor_da_mensalidade(linha: MensalidadePessoa) -> Devedor:
+    """Cobrança de uma mensalidade só (o botão "Cobrar" na lista de mensalidades)."""
+    dev = Devedor(nome=linha.pessoa.nome, pessoa=linha.pessoa, dividas=[_divida_mensalidade(linha)])
+    _preencher_contatos([dev])
+    return dev
+
+
 def devedores(hoje: date, invernada: Invernada | None = None) -> list[Grupo]:
     mensalidades = (
         MensalidadePessoa.objects.filter(is_pago=False, mensalidade__data_limite__lt=hoje)
@@ -118,17 +141,8 @@ def devedores(hoje: date, invernada: Invernada | None = None) -> list[Grupo]:
 
     for linha in mensalidades:
         p = linha.pessoa
-        competencia = linha.mensalidade.competencia
         dev = _devedor(("p", p.pk, linha.invernada_id), linha.invernada_id, nome=p.nome, pessoa=p)
-        dev.dividas.append(
-            Divida(
-                descricao=f"Mensalidade de {_mes(competencia)}",
-                valor=linha.valor,
-                vencimento=linha.mensalidade.data_limite,
-                url=reverse("mensalidades:mes", args=[competencia.year, competencia.month]),
-                tipo="mensalidade",
-            )
-        )
+        dev.dividas.append(_divida_mensalidade(linha))
 
     principais = _invernadas_principais(
         {pa.cobranca.pessoa_id for pa in parcelas if pa.cobranca.pessoa_id}

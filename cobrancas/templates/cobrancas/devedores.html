@@ -46,7 +46,7 @@
                     <p class="font-display text-2xl font-bold text-orange-600">{{ dev.total|brl }}</p>
                     <div class="flex gap-2">
                       <button type="button" data-copiar="#msg-{{ g }}-{{ forloop.counter }}" class="btn-secundario btn-mini">📋 Copiar</button>
-                      <a href="{{ dev.link_whatsapp }}?text={{ dev.mensagem|urlencode:'' }}" target="_blank" rel="noopener" hx-boost="false" class="btn-primario btn-mini"
+                      <a href="{{ dev.link_cobrar }}" target="_blank" rel="noopener" hx-boost="false" class="btn-primario btn-mini"
                          title="{% if dev.telefone %}Abre a conversa com {{ dev.contato|default:dev.nome }}{% else %}Sem telefone no cadastro: você escolhe o contato no WhatsApp{% endif %}">🟢 Cobrar</a>
                     </div>
                   </div>
