@@ -10,6 +10,7 @@ from cadastro.models import Pessoa
 from core.invernada import invernada_atual
 from core.views_genericas import CriarView, EditarView, ExcluirView
 
+from .ficha import inscritos
 from .forms import EventoForm, InvernadaInteiraForm, ParticipanteForm
 from .models import Evento, PessoaEvento
 
@@ -46,12 +47,14 @@ def detalhe(request, pk):
     evento = get_object_or_404(Evento, pk=pk)
     invernada = invernada_atual(request)
     todos = evento.pessoas_evento.select_related("pessoa", "invernada")
+    participantes = _da_invernada(todos, invernada)
     return render(
         request,
         "eventos/detalhe.html",
         {
             "evento": evento,
-            "participantes": _da_invernada(todos, invernada),
+            "participantes": participantes,
+            "pendentes_inscricao": [i for i in inscritos(evento, participantes) if i.faltando],
             "total_geral": todos.count(),
             "form": ParticipanteForm(evento=evento, invernada=invernada),
             "form_invernada": InvernadaInteiraForm(initial={"invernada": invernada}),

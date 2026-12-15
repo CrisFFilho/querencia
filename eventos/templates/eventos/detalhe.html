@@ -55,6 +55,27 @@
     </section>
 
     <aside class="space-y-4">
+      {# Ficha de inscrição: o que os rodeios e o ENART pedem #}
+      <section class="surgir cartao space-y-3" style="--i: 1" data-inscricao>
+        <h3 class="titulo-secao">📋 Ficha de inscrição</h3>
+        <p class="text-sm font-semibold text-stone-500">Nome, CPF, nascimento, idade no dia do evento, cartão tradicionalista e invernada{% if invernada_atual %}, só da {{ invernada_atual }}{% endif %}.</p>
+        <a href="{% url 'eventos:inscricao' evento.pk %}" hx-boost="false" class="btn-primario w-full {% if not participantes %}pointer-events-none opacity-50{% endif %}">📊 Baixar em Excel</a>
+        {% if pendentes_inscricao %}
+          <div class="rounded-2xl bg-rose-50 p-3 ring-1 ring-rose-200" data-pendentes-inscricao>
+            <p class="text-sm font-extrabold text-rose-700">⚠️ {{ pendentes_inscricao|length }} com dado faltando</p>
+            <ul class="mt-1 space-y-1 text-sm font-semibold text-rose-800">
+              {% for i in pendentes_inscricao %}
+                <li class="flex items-center justify-between gap-2">
+                  <a href="{% url 'cadastro:editar' i.pessoa.pk %}" class="min-w-0 truncate hover:underline" title="Completar o cadastro">{{ i.pessoa.nome }}</a>
+                  <span class="shrink-0 text-xs">sem {{ i.faltando|join:" e " }}</span>
+                </li>
+              {% endfor %}
+            </ul>
+          </div>
+        {% elif participantes %}
+          <p class="text-sm font-bold text-emerald-600">✅ Todo mundo com CPF e cartão.</p>
+        {% endif %}
+      </section>
       <form method="post" action="{% url 'eventos:participante_adicionar' evento.pk %}" class="surgir cartao space-y-3" style="--i: 2">
         {% csrf_token %}
         <h3 class="titulo-secao">➕ Adicionar pessoa</h3>

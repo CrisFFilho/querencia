@@ -36,3 +36,18 @@ def criar_dancarino(db):
         return pessoa
 
     return _criar
+
+
+@pytest.fixture
+def congelar(monkeypatch):
+    """Para o relógio num dia (e hora): congelar(date(2026, 12, 15)). Vale para now,
+    localtime e localdate, que o painel e as telas usam."""
+    from datetime import datetime, time
+
+    from django.utils import timezone
+
+    def _congelar(dia, hora=time(10, 0)):
+        agora = timezone.make_aware(datetime.combine(dia, hora))
+        monkeypatch.setattr(timezone, "now", lambda: agora)
+
+    return _congelar

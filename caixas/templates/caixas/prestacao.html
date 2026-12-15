@@ -1,0 +1,144 @@
+{% load ctg %}<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Prestação de contas · {{ periodo.rotulo }}</title>
+  <style>
+    @page { size: A4; margin: 14mm 12mm; }
+    * { box-sizing: border-box; }
+    body { margin: 0; padding: 24px; font: 13px/1.45 system-ui, "Segoe UI", Roboto, sans-serif; color: #1c1917; background: #f5f5f4; }
+    .folha { max-width: 860px; margin: 0 auto; background: #fff; padding: 28px 32px; border-radius: 16px; box-shadow: 0 4px 24px rgb(0 0 0 / .08); }
+    header { display: flex; justify-content: space-between; gap: 16px; border-bottom: 3px solid #10b981; padding-bottom: 12px; margin-bottom: 18px; }
+    h1 { margin: 0; font-size: 22px; }
+    h2 { margin: 22px 0 8px; font-size: 15px; }
+    .sub { margin: 2px 0 0; color: #57534e; font-weight: 600; }
+    .marca { text-align: right; color: #57534e; font-size: 12px; }
+    .marca strong { display: block; font-size: 15px; color: #1c1917; }
+    .resumo { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
+    .resumo div { border: 1px solid #e7e5e4; border-radius: 10px; padding: 8px 10px; }
+    .resumo span { display: block; font-size: 10px; font-weight: 800; text-transform: uppercase; letter-spacing: .04em; color: #78716c; }
+    .resumo strong { font-size: 16px; }
+    table { width: 100%; border-collapse: collapse; }
+    th { text-align: left; font-size: 10px; text-transform: uppercase; letter-spacing: .04em; color: #57534e; background: #ecfdf5; padding: 6px 8px; }
+    td { padding: 5px 8px; border-bottom: 1px solid #f0efee; vertical-align: top; }
+    .num { text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; }
+    .entrada { color: #047857; }
+    .saida, .neg { color: #be123c; }
+    .leve { color: #78716c; font-size: 11px; }
+    tfoot td { font-weight: 800; background: #f5f5f4; border-top: 2px solid #d6d3d1; }
+    .vazio { text-align: center; color: #a8a29e; padding: 14px; }
+    footer { margin-top: 18px; color: #a8a29e; font-size: 11px; text-align: right; }
+    .barra { max-width: 860px; margin: 0 auto 14px; display: flex; flex-wrap: wrap; justify-content: flex-end; align-items: center; gap: 8px; }
+    .barra form { display: flex; gap: 6px; align-items: center; margin-right: auto; font-weight: 700; color: #44403c; }
+    .barra input { font: inherit; border: 1px solid #d6d3d1; border-radius: 10px; padding: 6px 8px; }
+    .barra button { font: inherit; font-weight: 700; border: 0; border-radius: 12px; padding: 8px 14px; cursor: pointer; background: #10b981; color: #fff; }
+    .barra button.claro { background: #fff; color: #44403c; box-shadow: inset 0 0 0 1px #d6d3d1; }
+    @media print {
+      body { background: #fff; padding: 0; }
+      .folha { box-shadow: none; border-radius: 0; padding: 0; max-width: none; }
+      .barra { display: none; }
+      thead { display: table-header-group; }
+      tr, .resumo { break-inside: avoid; }
+      th, tfoot td { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+    }
+  </style>
+</head>
+<body>
+  <div class="barra">
+    <form method="get">
+      <label for="mes">Mês</label>
+      <input type="month" id="mes" name="mes" value="{{ periodo.sufixo }}" onchange="this.form.submit()">
+    </form>
+    <button type="button" class="claro" onclick="history.length > 1 ? history.back() : window.close()">Voltar</button>
+    <button type="button" onclick="window.print()">🖨️ Imprimir / Salvar PDF</button>
+  </div>
+  <main class="folha">
+    <header>
+      <div>
+        <h1>Prestação de contas · {{ periodo.rotulo }}</h1>
+        <p class="sub">{% if invernada %}Invernada {{ invernada }}{% else %}CTG inteiro (todas as invernadas){% endif %}</p>
+      </div>
+      <div class="marca"><strong>Querência 🐎</strong>Para a patronagem</div>
+    </header>
+
+    <h2>💰 Mensalidades de {{ periodo.rotulo|lower }}</h2>
+    {% if mensalidades.qtd %}
+      <section class="resumo">
+        <div><span>Previsto</span><strong>{{ mensalidades.previsto|brl }}</strong></div>
+        <div><span>Recebido</span><strong class="entrada">{{ mensalidades.recebido|brl }}</strong></div>
+        <div><span>Em aberto</span><strong class="{% if mensalidades.aberto %}neg{% endif %}">{{ mensalidades.aberto|brl }}</strong></div>
+        <div><span>Pagaram</span><strong>{{ mensalidades.pagas }} de {{ mensalidades.qtd }}</strong></div>
+      </section>
+      {% if mensalidades_por_invernada|length > 1 %}
+        <table style="margin-top: 10px">
+          <thead><tr><th>Invernada</th><th class="num">Pagaram</th><th class="num">Previsto</th><th class="num">Recebido</th><th class="num">Em aberto</th></tr></thead>
+          <tbody>
+            {% for l in mensalidades_por_invernada %}
+              <tr><td>{{ l.titulo }}</td><td class="num">{{ l.pagas }} de {{ l.qtd }}</td><td class="num">{{ l.previsto|brl }}</td><td class="num entrada">{{ l.recebido|brl }}</td><td class="num {% if l.aberto %}neg{% endif %}">{{ l.aberto|brl }}</td></tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      {% endif %}
+    {% else %}
+      <p class="vazio">A mensalidade deste mês não foi gerada.</p>
+    {% endif %}
+
+    <h2>🧾 Cobranças (parcelas que venciam no mês)</h2>
+    {% if cobrancas.qtd %}
+      <section class="resumo">
+        <div><span>Previsto</span><strong>{{ cobrancas.previsto|brl }}</strong></div>
+        <div><span>Recebido</span><strong class="entrada">{{ cobrancas.recebido|brl }}</strong></div>
+        <div><span>Em aberto</span><strong class="{% if cobrancas.aberto %}neg{% endif %}">{{ cobrancas.aberto|brl }}</strong></div>
+        <div><span>Parcelas pagas</span><strong>{{ cobrancas.pagas }} de {{ cobrancas.qtd }}</strong></div>
+      </section>
+    {% else %}
+      <p class="vazio">Nenhuma parcela vencia neste mês.</p>
+    {% endif %}
+
+    <h2>🏦 Caixas</h2>
+    <table>
+      <thead><tr><th>Caixa</th><th class="num">Saldo anterior</th><th class="num">Entradas</th><th class="num">Saídas</th><th class="num">Saldo final</th></tr></thead>
+      <tbody>
+        {% for c in caixas %}
+          <tr>
+            <td>{{ c.caixa.nome }}<br><span class="leve">{{ c.caixa.get_tipo_display }} · {{ c.caixa.dono }}{% if not c.caixa.is_ativo %} · desativado{% endif %}</span></td>
+            <td class="num {% if c.saldo_anterior < 0 %}neg{% endif %}">{{ c.saldo_anterior|brl }}</td>
+            <td class="num entrada">{{ c.entradas|brl }}</td>
+            <td class="num saida">{{ c.saidas|brl }}</td>
+            <td class="num {% if c.saldo_final < 0 %}neg{% endif %}">{{ c.saldo_final|brl }}</td>
+          </tr>
+        {% empty %}
+          <tr><td colspan="5" class="vazio">Nenhum caixa cadastrado.</td></tr>
+        {% endfor %}
+      </tbody>
+      {% if caixas|length > 1 %}
+        <tfoot>
+          <tr><td>Total</td><td class="num">{{ totais_caixas.saldo_anterior|brl }}</td><td class="num entrada">{{ totais_caixas.entradas|brl }}</td><td class="num saida">{{ totais_caixas.saidas|brl }}</td><td class="num">{{ totais_caixas.saldo_final|brl }}</td></tr>
+        </tfoot>
+      {% endif %}
+    </table>
+
+    <h2>📣 Em atraso hoje ({{ hoje|date:"d/m/Y" }}), somando todos os meses</h2>
+    <table>
+      <thead><tr><th>Pessoa</th><th>O que está vencido</th><th class="num">Total</th></tr></thead>
+      <tbody>
+        {% for d in devedores %}
+          <tr>
+            <td>{{ d.nome }}</td>
+            <td class="leve">{% for div in d.dividas %}{{ div.descricao }}{% if not forloop.last %}; {% endif %}{% endfor %}</td>
+            <td class="num neg">{{ d.total|brl }}</td>
+          </tr>
+        {% empty %}
+          <tr><td colspan="3" class="vazio">Ninguém em atraso. 🎉</td></tr>
+        {% endfor %}
+      </tbody>
+      {% if devedores %}
+        <tfoot><tr><td>{{ devedores|length }} pessoa{{ devedores|length|pluralize }}</td><td></td><td class="num neg">{{ total_devido|brl }}</td></tr></tfoot>
+      {% endif %}
+    </table>
+
+    <footer>Gerado em {{ gerado_em|date:"d/m/Y \à\s H:i" }}</footer>
+  </main>
+</body>
+</html>

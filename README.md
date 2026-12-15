@@ -92,6 +92,11 @@ docs/          modelo de dados
 - **Exportar o mês** (Mensalidades → ⬇️ Exportar): lista para colher assinatura, como as de papel, com nº, nome, invernada, valor, pago (sim/não), data e assinatura. Em Excel já pronto para imprimir (colunas na largura certa, fonte maior) ou em CSV (só os dados, separado por `;`). Respeita a invernada escolhida. Código em `mensalidades/exportar.py`.
 - **Voltar para a tela anterior:** links com `data-voltar` (← Pessoas, Cancelar…) voltam para de onde a pessoa veio, com filtros e rolagem; ao voltar, a página é buscada de novo (sem cópia em cache). Filtros de lista usam `hx-replace-url`. Tudo em `core/static/js/voltar.js`.
 - **Extrato do caixa em Excel e PDF:** `caixas/exportar.py` (mês ou ano; o PDF é a página de impressão do navegador). Testes em `caixas/test_exportar.py`.
+- **Conferir cadastros** (Pessoas → 🔎): dados faltando e idade fora da faixa da invernada. Regras em `cadastro/conferencia.py`, testes em `cadastro/test_conferencia.py`.
+- **Alerta de faltas e parabéns:** `ensaios/alertas.py` e `cadastro/contato.py` (para quem vai a mensagem). Testes em `ensaios/test_alertas.py`.
+- **Ficha de inscrição do evento:** Excel com CPF, nascimento, idade no dia, cartão tradicionalista e invernada. Código em `eventos/ficha.py`.
+- **Agenda (.ics), opcional:** `/agenda.ics` com ensaios, eventos e aniversários; em Configurações dá para baixar ou copiar o link. Código em `core/agenda.py`.
+- **Prestação de contas do mês** (Caixas → 🧾): página para imprimir ou salvar em PDF. Código em `caixas/prestacao.py`.
 - **Cores e emojis das invernadas:** estão em `core/visual.py`. São só apresentação e não vão para o banco.
 - **Seletor global de invernada:** fica em `core/invernada.py` (`invernada_atual(request)` e `por_pessoa(...)`); cada tela aplica o filtro na própria view. O que cada tela mostra está em [docs/modelo-de-dados.md](docs/modelo-de-dados.md#seletor-global-de-invernada).
 - **Campos de formulário:** datas ganham calendário em português (flatpickr) e selects ganham busca e escolha múltipla em chips (Tom Select). A montagem fica em `core/static/js/campos.js` e o visual em `core/static/css/campos.css`. Para manter um campo nativo, use `data-nativo`.

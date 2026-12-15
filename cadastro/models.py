@@ -42,14 +42,43 @@ class Funcao(models.Model):
 
 class Invernada(models.Model):
     descricao = models.CharField("descrição", max_length=80, unique=True)
+    # Faixa de idade de quem dança nela, em anos completos. Vazio: sem limite daquele lado.
+    idade_minima = models.PositiveSmallIntegerField("idade mínima", null=True, blank=True)
+    idade_maxima = models.PositiveSmallIntegerField("idade máxima", null=True, blank=True)
     history = HistoricalRecords(table_name="invernadas_historico")
 
     class Meta:
         db_table = "invernadas"
         ordering = ["id"]
+        constraints = [
+            models.CheckConstraint(
+                condition=models.Q(idade_minima__isnull=True)
+                | models.Q(idade_maxima__isnull=True)
+                | models.Q(idade_minima__lte=models.F("idade_maxima")),
+                name="invernada_idade_minima_ate_a_maxima",
+                violation_error_message="A idade mínima não pode ser maior que a máxima.",
+            )
+        ]
 
     def __str__(self):
         return self.descricao
+
+    @property
+    def faixa_etaria(self) -> str:
+        """ "8 a 12 anos", "a partir de 30 anos", "até 7 anos" ou "" sem faixa."""
+        mi, ma = self.idade_minima, self.idade_maxima
+        if mi is not None and ma is not None:
+            return f"{mi} a {ma} anos"
+        if mi is not None:
+            return f"a partir de {mi} anos"
+        if ma is not None:
+            return f"até {ma} anos"
+        return ""
+
+    def aceita_idade(self, idade: int) -> bool:
+        if self.idade_minima is not None and idade < self.idade_minima:
+            return False
+        return self.idade_maxima is None or idade <= self.idade_maxima
 
 
 class PessoaQuerySet(models.QuerySet):
@@ -80,7 +109,6 @@ class Pessoa(models.Model):
     endereco = models.CharField("endereço", max_length=255, blank=True)
     data_ingresso = models.DateField("data de ingresso no CTG", null=True, blank=True)
     is_ativo = models.BooleanField("ativo", default=True)
-    tamanho_roupa = models.CharField("tamanho de roupa", max_length=10, blank=True)
     contato_emergencia_nome = models.CharField("contato de emergência", max_length=150, blank=True)
     contato_emergencia_telefone = models.CharField(
         "telefone de emergência", max_length=20, blank=True
@@ -126,9 +154,12 @@ class Pessoa(models.Model):
 
     @property
     def idade(self):
-        hoje = timezone.localdate()
+        return self.idade_em(timezone.localdate())
+
+    def idade_em(self, data):
+        """Anos completos numa data (ex.: no dia de um rodeio)."""
         nasc = self.data_nascimento
-        return hoje.year - nasc.year - ((hoje.month, hoje.day) < (nasc.month, nasc.day))
+        return data.year - nasc.year - ((data.month, data.day) < (nasc.month, nasc.day))
 
     @property
     def cpf_formatado(self):

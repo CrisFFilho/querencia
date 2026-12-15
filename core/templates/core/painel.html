@@ -48,6 +48,12 @@
       <span class="btn-secundario btn-mini">Ver quem está devendo →</span>
     </a>
   {% endif %}
+  {% if a_conferir %}
+    <a href="{% url 'cadastro:conferir' %}" class="surgir mb-4 flex flex-wrap items-center justify-between gap-3 rounded-3xl bg-sky-50 p-4 ring-2 ring-sky-200 transition hover:-translate-y-0.5 hover:shadow-lg" data-a-conferir>
+      <p class="font-bold text-sky-900">🔎 {{ a_conferir }} cadastro{{ a_conferir|pluralize }} para conferir <span class="text-sm font-semibold text-sky-700">· dados faltando ou idade fora da invernada</span></p>
+      <span class="btn-secundario btn-mini">Conferir →</span>
+    </a>
+  {% endif %}
 
   {# Números #}
   <div class="mb-6 grid grid-cols-2 gap-4 lg:grid-cols-4">
@@ -102,17 +108,38 @@
     {% endfor %}
   </div>
 
+  {% if alertas_falta %}
+    {# Quem está faltando muito: regra em ensaios/alertas.py #}
+    <section class="surgir cartao mb-6" style="--i: 5" data-alertas-falta>
+      <h2 class="titulo-secao mb-1">⚠️ Atenção às faltas</h2>
+      <p class="mb-3 text-sm font-semibold text-stone-500">Faltou os últimos {{ regra_faltas.FALTAS_SEGUIDAS }} ensaios seguidos ou {{ regra_faltas.FALTAS_NO_PERIODO }} vezes nos últimos {{ regra_faltas.DIAS_DO_PERIODO }} dias.</p>
+      <ul class="grid gap-2 md:grid-cols-2">
+        {% for a in alertas_falta %}
+          <li class="flex flex-wrap items-center gap-2 rounded-2xl bg-orange-50 px-3 py-2 ring-1 ring-orange-200">
+            <a href="{% url 'cadastro:detalhe' a.pessoa.pk %}" class="min-w-0 flex-1 truncate font-bold hover:underline">{{ a.pessoa.nome }}</a>
+            <span class="shrink-0 text-sm font-semibold text-orange-800">
+              {{ a.resumo }}{% if a.sem_aviso %} · {{ a.sem_aviso }} sem avisar{% endif %}
+            </span>
+            <a href="{{ a.link_whatsapp }}" target="_blank" rel="noopener" hx-boost="false" class="btn-secundario btn-mini shrink-0"
+               title="{% if a.contato.tem_telefone %}Abre a conversa com {{ a.contato.nome }}{% else %}Sem telefone no cadastro: você escolhe o contato no WhatsApp{% endif %}">💬 Mensagem</a>
+          </li>
+        {% endfor %}
+      </ul>
+    </section>
+  {% endif %}
+
   <div class="grid gap-5 lg:grid-cols-3">
     {# Aniversariantes #}
     <section class="surgir cartao" style="--i: 6">
       <h2 class="titulo-secao mb-3">🎂 Aniversariantes de {{ hoje|date:"F" }}</h2>
       <ul class="space-y-2">
         {% for p in aniversariantes %}
-          <li>
-            <a href="{% url 'cadastro:detalhe' p.pk %}" class="flex items-center justify-between rounded-2xl px-3 py-2 font-semibold transition hover:bg-pink-50 {% if p.data_nascimento.day == hoje.day %}bg-pink-100 ring-2 ring-pink-200{% else %}bg-stone-50{% endif %}">
-              <span>{% if p.data_nascimento.day == hoje.day %}<span class="pulinho">🎉</span> {% endif %}{{ p.nome }}</span>
-              <span class="font-display font-bold text-pink-600">{{ p.data_nascimento|date:"d/m" }}</span>
-            </a>
+          <li class="flex items-center gap-2 rounded-2xl px-3 py-2 font-semibold transition hover:bg-pink-50 {% if p.data_nascimento.day == hoje.day %}bg-pink-100 ring-2 ring-pink-200{% else %}bg-stone-50{% endif %}">
+            <a href="{% url 'cadastro:detalhe' p.pk %}" class="min-w-0 flex-1 truncate hover:underline">{% if p.data_nascimento.day == hoje.day %}<span class="pulinho">🎉</span> {% endif %}{{ p.nome }}</a>
+            <span class="shrink-0 font-display font-bold text-pink-600">{{ p.data_nascimento|date:"d/m" }}</span>
+            {% if p.link_parabens %}
+              <a href="{{ p.link_parabens }}" target="_blank" rel="noopener" hx-boost="false" class="btn-secundario btn-mini shrink-0" data-parabens title="Abre o WhatsApp com a mensagem de parabéns pronta">🎉 Parabéns</a>
+            {% endif %}
           </li>
         {% empty %}
           <li class="font-semibold text-stone-400">Ninguém faz aniversário este mês.</li>

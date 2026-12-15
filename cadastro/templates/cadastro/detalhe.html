@@ -49,7 +49,6 @@
         <dt class="font-bold text-stone-400">Endereço</dt><dd class="font-semibold">{{ pessoa.endereco|default:"—" }}</dd>
         <dt class="font-bold text-stone-400">CPF</dt><dd class="font-semibold">{{ pessoa.cpf_formatado|default:"—" }}</dd>
         <dt class="font-bold text-stone-400">No CTG desde</dt><dd class="font-semibold">{{ pessoa.data_ingresso|date:"d/m/Y"|default:"—" }}</dd>
-        <dt class="font-bold text-stone-400">Roupa</dt><dd class="font-semibold">{{ pessoa.tamanho_roupa|default:"—" }}</dd>
       </dl>
     </section>
 
@@ -160,6 +159,13 @@
     <section class="cartao surgir" style="--i: 7">
       <h2 class="titulo-secao mb-1">📅 Faltas</h2>
       <p class="mb-3 text-sm font-bold text-stone-500">{{ faltas_90_dias }} falta{{ faltas_90_dias|pluralize }} nos últimos 90 dias</p>
+      {% if alerta_falta %}
+        <div class="mb-3 flex flex-wrap items-center justify-between gap-2 rounded-2xl bg-orange-50 p-3 ring-1 ring-orange-200" data-alerta-falta>
+          <p class="text-sm font-extrabold text-orange-800">⚠️ {{ alerta_falta.resumo|capfirst }}</p>
+          <a href="{{ alerta_falta.link_whatsapp }}" target="_blank" rel="noopener" hx-boost="false" class="btn-secundario btn-mini"
+             title="{% if alerta_falta.contato.tem_telefone %}Abre a conversa com {{ alerta_falta.contato.nome }}{% else %}Sem telefone no cadastro: você escolhe o contato no WhatsApp{% endif %}">💬 Mensagem</a>
+        </div>
+      {% endif %}
       <ul class="space-y-2">
         {% for f in faltas %}
           <li class="rounded-2xl bg-stone-50 px-3 py-2 text-sm font-semibold">

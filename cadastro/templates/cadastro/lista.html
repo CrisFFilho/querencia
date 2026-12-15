@@ -4,7 +4,10 @@
 {% block emoji %}🤠{% endblock %}
 {% block titulo_pagina %}Pessoas{% endblock %}
 {% block subtitulo %}{{ total_ativos }} pessoa{{ total_ativos|pluralize }} ativa{{ total_ativos|pluralize }} {% if invernada_atual %}na {{ invernada_atual.descricao }}{% else %}no galpão{% endif %}{% endblock %}
-{% block acoes %}<a href="{% url 'cadastro:criar' %}" class="btn-primario">➕ Nova pessoa</a>{% endblock %}
+{% block acoes %}
+  <a href="{% url 'cadastro:conferir' %}" class="btn-secundario">🔎 Conferir cadastros</a>
+  <a href="{% url 'cadastro:criar' %}" class="btn-primario">➕ Nova pessoa</a>
+{% endblock %}
 
 {% block pagina %}
   <form method="get" class="surgir cartao mb-6 space-y-4" style="--i: 1"

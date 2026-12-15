@@ -5,6 +5,7 @@
 {% block titulo_pagina %}Caixas{% endblock %}
 {% block subtitulo %}{% if ativos %}{{ total|brl }} em {{ ativos|length }} caixa{{ ativos|length|pluralize }}{% if invernada_atual %} · da {{ invernada_atual.descricao }} e de todas{% endif %}{% else %}Contas no banco, dinheiro vivo… onde o dinheiro do CTG fica.{% endif %}{% endblock %}
 {% block acoes %}
+  <a href="{% url 'caixas:prestacao' %}" class="btn-secundario">🧾 Prestação de contas</a>
   {% if ativos %}
     <a href="{% url 'caixas:lancamento_criar' %}" class="btn-secundario">✍️ Lançamento</a>
     {% if ativos|length > 1 %}<a href="{% url 'caixas:transferir' %}" class="btn-secundario">🔁 Transferir</a>{% endif %}
