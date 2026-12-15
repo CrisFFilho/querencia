@@ -89,6 +89,7 @@ docs/          modelo de dados
 - **Agenda de ensaios e aviso do WhatsApp:** estão em `ensaios/services.py` e têm testes em `ensaios/test_agenda.py`.
 - **Quem está devendo** (`/cobrancas/devedores/`): mensalidades e parcelas vencidas por invernada, com a mensagem de cobrança pronta (vai para o responsável financeiro, se houver). Regras em `cobrancas/devedores.py`, testes em `cobrancas/test_devedores.py`.
 - **Visão geral do atraso**: o painel soma o que está vencido em todos os meses; o **Resumo do ano** (`/mensalidades/ano/<ano>/`) mostra cada pessoa com os 12 meses e quanto deve; a página da pessoa mostra os meses dela, o total devido e o botão Cobrar. Testes em `cobrancas/test_resumo.py`.
+- **Exportar o mês** (Mensalidades → ⬇️ Exportar): lista para colher assinatura, como as de papel, com nº, nome, invernada, valor, pago (sim/não), data, forma e assinatura. Em CSV (separado por `;`, abre direto no Excel) ou em Excel já pronto para imprimir. Respeita a invernada escolhida. Código em `mensalidades/exportar.py`.
 - **Voltar para a tela anterior:** links com `data-voltar` (← Pessoas, Cancelar…) voltam para de onde a pessoa veio, com filtros e rolagem; ao voltar, a página é buscada de novo (sem cópia em cache). Filtros de lista usam `hx-replace-url`. Tudo em `core/static/js/voltar.js`.
 - **Extrato do caixa em Excel e PDF:** `caixas/exportar.py` (mês ou ano; o PDF é a página de impressão do navegador). Testes em `caixas/test_exportar.py`.
 - **Cores e emojis das invernadas:** estão em `core/visual.py`. São só apresentação e não vão para o banco.

@@ -5,7 +5,8 @@
 {% endcomment %}
 {% block titulo %}{% block titulo_aba %}{% endblock %}{% endblock %}
 {% block conteudo %}
-  <div class="surgir mb-8 flex flex-wrap items-center justify-between gap-4">
+  {# relative z-20: o menu de um botão (ex.: Exportar) abre por cima do resto da página #}
+  <div class="surgir relative z-20 mb-8 flex flex-wrap items-center justify-between gap-4">
     <div class="flex items-center gap-4">
       <span class="grid h-16 w-16 shrink-0 place-items-center rounded-3xl bg-white text-4xl leading-none shadow-lg ring-1 ring-stone-900/5"><span class="flutuar-leve">{% block emoji %}✨{% endblock %}</span></span>
       <div>
