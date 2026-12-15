@@ -5,6 +5,7 @@
 {% block titulo_pagina %}Mensalidades{% endblock %}
 {% block subtitulo %}Quem já pagou e quem falta pagar{% endblock %}
 {% block acoes %}
+  <a href="{% url 'mensalidades:ano' competencia.year %}" class="btn-secundario">📅 Resumo do ano</a>
   <a href="{% url 'cobrancas:devedores' %}" class="btn-secundario">📣 Quem está devendo</a>
   <form method="post" action="{% url 'mensalidades:gerar' %}">{% csrf_token %}
     <button class="btn-secundario" title="Gera os meses que faltam até o atual">⚡ Gerar pendentes</button>

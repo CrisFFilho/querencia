@@ -110,6 +110,59 @@ def _divida_mensalidade(linha: MensalidadePessoa) -> Divida:
     )
 
 
+def _divida_parcela(parcela: Parcela) -> Divida:
+    cobranca = parcela.cobranca
+    return Divida(
+        descricao=f"{cobranca.descricao} (parcela {parcela.numero})",
+        valor=parcela.valor,
+        vencimento=parcela.data_vencimento,
+        url=reverse("cobrancas:detalhe", args=[cobranca.pk]),
+        tipo="parcela",
+        pk=parcela.pk,
+    )
+
+
+def devedor_da_pessoa(pessoa: Pessoa, hoje: date) -> Devedor | None:
+    """Tudo o que a pessoa tem vencido (mensalidades e parcelas), ou None se está em dia."""
+    linhas = (
+        pessoa.mensalidades.filter(is_pago=False, mensalidade__data_limite__lt=hoje)
+        .select_related("mensalidade")
+        .order_by("mensalidade__competencia")
+    )
+    parcelas = Parcela.objects.filter(
+        cobranca__pessoa=pessoa, is_pago=False, data_vencimento__lt=hoje
+    ).select_related("cobranca")
+    dividas = [_divida_mensalidade(linha) for linha in linhas]
+    dividas += [_divida_parcela(parcela) for parcela in parcelas]
+    if not dividas:
+        return None
+    dividas.sort(key=lambda d: d.vencimento)
+    dev = Devedor(nome=pessoa.nome, pessoa=pessoa, dividas=dividas)
+    _preencher_contatos([dev])
+    return dev
+
+
+@dataclass
+class ResumoAtraso:
+    total: Decimal
+    pessoas: int
+    mensalidades: int
+    parcelas: int
+
+
+def resumo_atraso(hoje: date, invernada: Invernada | None = None) -> ResumoAtraso:
+    """Quanto está vencido somando todos os meses (para o painel)."""
+    grupos = devedores(hoje, invernada)
+    dividas = [d for g in grupos for dev in g.devedores for d in dev.dividas]
+    pessoas = {(dev.pessoa.pk if dev.pessoa else dev.nome) for g in grupos for dev in g.devedores}
+    return ResumoAtraso(
+        total=sum((d.valor for d in dividas), Decimal("0")),
+        pessoas=len(pessoas),
+        mensalidades=sum(1 for d in dividas if d.tipo == "mensalidade"),
+        parcelas=sum(1 for d in dividas if d.tipo == "parcela"),
+    )
+
+
 def devedor_da_mensalidade(linha: MensalidadePessoa) -> Devedor:
     """Cobrança de uma mensalidade só (o botão "Cobrar" na lista de mensalidades)."""
     dev = Devedor(nome=linha.pessoa.nome, pessoa=linha.pessoa, dividas=[_divida_mensalidade(linha)])
@@ -160,16 +213,7 @@ def devedores(hoje: date, invernada: Invernada | None = None) -> list[Grupo]:
             dev = _devedor(
                 chave, "fora", nome=cobranca.nome_devedor, telefone=cobranca.telefone_devedor
             )
-        dev.dividas.append(
-            Divida(
-                descricao=f"{cobranca.descricao} (parcela {parcela.numero})",
-                valor=parcela.valor,
-                vencimento=parcela.data_vencimento,
-                url=reverse("cobrancas:detalhe", args=[cobranca.pk]),
-                tipo="parcela",
-                pk=parcela.pk,
-            )
-        )
+        dev.dividas.append(_divida_parcela(parcela))
 
     _preencher_contatos([d for d in devs.values() if d.pessoa])
 

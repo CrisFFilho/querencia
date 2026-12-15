@@ -158,6 +158,57 @@ def gerar(request):
     return redirect("mensalidades:lista")
 
 
+def resumo_ano(request, ano):
+    """Grade do ano: cada pessoa numa linha, cada mês numa coluna, e quanto cada uma deve."""
+    if not 2000 <= ano <= 2100:
+        raise Http404
+    hoje = timezone.localdate()
+    invernada = invernada_atual(request)
+    so_devendo = request.GET.get("so") == "devendo"
+    linhas = MensalidadePessoa.objects.filter(mensalidade__competencia__year=ano).select_related(
+        "pessoa", "mensalidade"
+    )
+    if invernada:
+        linhas = linhas.filter(invernada=invernada)
+
+    pessoas: dict[int, dict] = {}
+    por_mes = [{"previsto": Decimal("0"), "recebido": Decimal("0")} for _ in range(12)]
+    for linha in linhas:
+        mes = linha.mensalidade.competencia.month - 1
+        if linha.is_pago:
+            situacao = "pago"
+        elif linha.mensalidade.data_limite < hoje:
+            situacao = "atrasado"
+        else:
+            situacao = "aberto"
+        p = pessoas.setdefault(
+            linha.pessoa_id,
+            {"pessoa": linha.pessoa, "meses": [None] * 12, "deve": Decimal("0"), "atrasados": 0},
+        )
+        p["meses"][mes] = {"linha": linha, "situacao": situacao}
+        if situacao == "atrasado":
+            p["deve"] += linha.valor
+            p["atrasados"] += 1
+        por_mes[mes]["previsto"] += linha.valor
+        if linha.is_pago:
+            por_mes[mes]["recebido"] += linha.valor
+
+    lista_pessoas = sorted(pessoas.values(), key=lambda p: p["pessoa"].nome.lower())
+    devendo = [p for p in lista_pessoas if p["atrasados"]]
+    contexto = {
+        "ano": ano,
+        "meses": [date(ano, n, 1) for n in range(1, 13)],
+        "pessoas": devendo if so_devendo else lista_pessoas,
+        "so_devendo": so_devendo,
+        "qtd_devendo": len(devendo),
+        "total_deve": sum((p["deve"] for p in devendo), Decimal("0")),
+        "por_mes": por_mes,
+        "total_recebido": sum((m["recebido"] for m in por_mes), Decimal("0")),
+        "total_previsto": sum((m["previsto"] for m in por_mes), Decimal("0")),
+    }
+    return render(request, "mensalidades/ano.html", contexto)
+
+
 @require_POST
 def gerar_mes(request, ano, mes):
     """Gera um mês específico: um passado que faltou ou um futuro, para quem paga adiantado."""

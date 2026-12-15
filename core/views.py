@@ -12,11 +12,17 @@ from django.views.decorators.http import require_POST
 
 from acervo.models import EmprestimoPilcha
 from cadastro.models import DANCARINO, Funcao, Invernada, Pessoa
+from cobrancas.devedores import resumo_atraso
 from cobrancas.models import Cobranca, Parcela
 from ensaios.models import Ensaio, HorarioEnsaio
 from eventos.models import Evento
 from mensalidades.forms import ConfiguracaoMensalidadeForm, ValorMensalidadeForm
-from mensalidades.models import ConfiguracaoMensalidade, Mensalidade, ValorMensalidade
+from mensalidades.models import (
+    ConfiguracaoMensalidade,
+    Mensalidade,
+    MensalidadePessoa,
+    ValorMensalidade,
+)
 from mensalidades.services import meses_pendentes, pendencias_de_cadastro
 
 from . import invernada as seletor
@@ -52,6 +58,14 @@ def painel(request):
             total=Sum("valor"),
         )
         resumo_mes = {**dados, "recebido": dados["recebido"] or Decimal("0")}
+
+    # O card mostra o mês atual; o que ficou para trás de outros meses aparece junto.
+    anteriores = MensalidadePessoa.objects.filter(
+        is_pago=False, mensalidade__competencia__lt=hoje.replace(day=1)
+    )
+    if invernada:
+        anteriores = anteriores.filter(invernada=invernada)
+    meses_anteriores = anteriores.aggregate(total=Sum("valor"), qtd=Count("id"))
 
     parcelas_abertas = seletor.por_pessoa(
         Parcela.objects.filter(is_pago=False), invernada, "cobranca__pessoa"
@@ -102,6 +116,8 @@ def painel(request):
         ],
         "ultimos_ensaios": ensaios.filter(data__lte=hoje)[:4],
         "proximo_ensaio": proximo_ensaio,
+        "meses_anteriores": meses_anteriores,
+        "atraso": resumo_atraso(hoje, invernada),
     }
     return render(request, "core/painel.html", contexto)
 

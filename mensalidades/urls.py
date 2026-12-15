@@ -8,6 +8,7 @@ urlpatterns = [
     path("", views.lista, name="lista"),
     path("<int:ano>/<int:mes>/", views.lista, name="mes"),
     path("gerar/", views.gerar, name="gerar"),
+    path("ano/<int:ano>/", views.resumo_ano, name="ano"),
     path("<int:ano>/<int:mes>/gerar/", views.gerar_mes, name="gerar_mes"),
     path("<int:pk>/incluir/", views.incluir, name="incluir"),
     path("<int:pk>/incluir-todos/", views.incluir_todos, name="incluir_todos"),
