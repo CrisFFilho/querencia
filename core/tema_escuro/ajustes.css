@@ -1,0 +1,86 @@
+
+/* ── Ajustes à mão ── */
+
+/* Branco sólido ou quase (cartões, menus, botões claros) vira a superfície escura.
+   Os brancos bem transparentes (/20 a /40) ficam: são o brilho sobre os degradês. */
+.dark .bg-white,
+.dark .hover\:bg-white:hover,
+.dark .cartao,
+.dark .campo,
+.dark .btn-secundario { background-color: var(--superficie); }
+.dark .bg-white\/95 { background-color: rgb(31 27 24 / 0.95); }
+.dark .bg-white\/90 { background-color: rgb(31 27 24 / 0.9); }
+.dark .bg-white\/80,
+.dark .hover\:bg-white\/80:hover { background-color: rgb(31 27 24 / 0.8); }
+.dark .bg-white\/75 { background-color: rgb(31 27 24 / 0.8); }
+.dark .bg-white\/70 { background-color: rgb(31 27 24 / 0.7); }
+.dark .bg-white\/60 { background-color: rgb(31 27 24 / 0.6); }
+.dark .ring-white { --tw-ring-color: rgb(255 255 255 / 0.25); }
+.dark .ring-black\/5 { --tw-ring-color: rgb(255 255 255 / 0.08); }
+.dark .cartao { --tw-ring-color: rgb(255 255 255 / 0.06); }
+
+/* Fundo escurecido atrás da gaveta do menu */
+.dark .bg-stone-900\/30 { background-color: rgb(0 0 0 / 0.55); }
+
+/* Botão amarelo: o texto escuro continua escuro */
+.dark .btn-amarelo { color: #422006; }
+
+/* Degradês grandes (boas-vindas, cabeçalhos): uma sombra por dentro escurece só o fundo,
+   sem apagar o texto branco. As pontas em tom 300 voltam à cor original (no escuro, o 300
+   vira um tom escuro e o degradê terminaria em marrom). */
+.dark .bg-gradient-to-br.text-white { box-shadow: inset 0 0 0 100vmax rgb(0 0 0 / 0.2); }
+.dark .to-yellow-300 { --tw-gradient-to: #fde047; }
+.dark .to-orange-300 { --tw-gradient-to: #fdba74; }
+.dark .via-yellow-300 { --tw-gradient-via: #fde047; }
+
+/* Manchas coloridas do fundo, bem mais discretas */
+.dark .fundo-manchas {
+  background:
+    radial-gradient(28rem 28rem at 0% 0%, rgb(16 185 129 / 0.10), transparent 70%),
+    radial-gradient(32rem 32rem at 100% 40%, rgb(234 179 8 / 0.07), transparent 70%),
+    radial-gradient(30rem 30rem at 40% 105%, rgb(244 63 94 / 0.08), transparent 70%);
+}
+
+/* Avisos (toasts) */
+.dark .toast { box-shadow: 0 12px 30px -10px rgb(0 0 0 / 0.6); }
+.dark .toast-sucesso { background: #0f2a22; color: #6ee7b7; outline-color: #065f46; }
+.dark .toast-erro { background: #33141b; color: #fda4af; outline-color: #9f1239; }
+
+/* Campos (campos.css): as variáveis de cor do calendário e do select */
+.dark {
+  --verde-claro: #0f2a22;
+  --verde-anel: #134e3d;
+  --verde-escuro: #6ee7b7;
+  --pedra-borda: #423b37;
+  --pedra-hover: #57504b;
+  --pedra-texto: #ebe8e5;
+  --pedra-fraco: #8f8882;
+  --sombra-flutuante: 0 18px 40px -12px rgb(0 0 0 / 0.7), 0 0 0 1px rgb(255 255 255 / 0.08);
+}
+.dark .campo[aria-invalid="true"],
+.dark [aria-invalid="true"] + .campo-data,
+.dark select[aria-invalid="true"] + .ts-wrapper.campo { border-color: #9f1239; background-color: #2a1419; }
+.dark input.campo-check:focus-visible { outline-color: #065f46; }
+.dark .ts-wrapper.campo.plugin-remove_button .item .remove:hover { background: #065f46; color: #d1fae5; }
+.dark .ts-dropdown,
+.dark .ts-dropdown .ts-dropdown-content { background: var(--superficie); color: var(--pedra-texto); }
+.dark .ts-dropdown .highlight { background: rgb(202 138 4 / 0.45); }
+.dark .ts-control,
+.dark .ts-wrapper.single.input-active .ts-control { background: transparent; color: inherit; }
+.dark .flatpickr-calendar { background: var(--superficie); }
+.dark .flatpickr-months .flatpickr-month,
+.dark .flatpickr-months .flatpickr-prev-month,
+.dark .flatpickr-months .flatpickr-next-month { color: var(--pedra-texto); fill: var(--pedra-texto); }
+.dark .flatpickr-current-month .flatpickr-monthDropdown-months { background: var(--superficie); color: var(--pedra-texto); }
+.dark .flatpickr-current-month input.cur-year { color: var(--pedra-texto); }
+.dark .numInputWrapper span.arrowUp::after { border-bottom-color: var(--pedra-fraco); }
+.dark .numInputWrapper span.arrowDown::after { border-top-color: var(--pedra-fraco); }
+.dark .flatpickr-day.prevMonthDay,
+.dark .flatpickr-day.nextMonthDay,
+.dark .flatpickr-day.flatpickr-disabled { color: #8a817b; }
+
+/* Coreografias: o tablado continua de madeira; o que fica fora dele acompanha o tema */
+.dark .ficha-nome { color: #ebe8e5; }
+.dark .tablado .ficha-nome,
+.dark .ficha-voando .ficha-nome { color: #44403c; }
+.dark .escalacao:fullscreen { background: #13110f; }

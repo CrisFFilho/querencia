@@ -108,3 +108,36 @@ document.addEventListener("click", async (e) => {
 if ("serviceWorker" in navigator && window.isSecureContext) {
   window.addEventListener("load", () => navigator.serviceWorker.register("/sw.js").catch(() => {}));
 }
+
+// Tema: automático (segue o sistema) → escuro → claro. O <head> já aplica antes de desenhar;
+// aqui fica o botão, a cor da barra do celular e a troca quando o sistema muda.
+const TEMAS = {
+  "": { nome: "automático", icone: "🌗", proximo: "escuro" },
+  escuro: { nome: "escuro", icone: "🌙", proximo: "claro" },
+  claro: { nome: "claro", icone: "☀️", proximo: "" },
+};
+const sistemaEscuro = window.matchMedia("(prefers-color-scheme: dark)");
+
+function aplicarTema() {
+  const escolhido = localStorage.getItem("ctg.tema") || "";
+  const tema = TEMAS[escolhido] ? escolhido : "";
+  const escuro = tema === "escuro" || (tema === "" && sistemaEscuro.matches);
+  document.documentElement.classList.toggle("dark", escuro);
+  document.querySelector('meta[name="theme-color"]')?.setAttribute("content", escuro ? "#1f1b18" : "#10b981");
+  document.querySelectorAll("[data-tema]").forEach((botao) => {
+    botao.querySelector("[data-tema-nome]").textContent = TEMAS[tema].nome;
+    botao.querySelector("[data-tema-icone]").textContent = TEMAS[tema].icone;
+  });
+}
+
+document.addEventListener("click", (e) => {
+  if (!e.target.closest?.("[data-tema]")) return;
+  const atual = localStorage.getItem("ctg.tema") || "";
+  const proximo = (TEMAS[atual] || TEMAS[""]).proximo;
+  if (proximo) localStorage.setItem("ctg.tema", proximo);
+  else localStorage.removeItem("ctg.tema");
+  aplicarTema();
+  mostrarAviso(`Tema ${TEMAS[proximo].nome} ${TEMAS[proximo].icone}`);
+});
+sistemaEscuro.addEventListener("change", aplicarTema);
+htmx.onLoad(aplicarTema);

@@ -45,6 +45,12 @@ services:
 
 Ainda não há login: qualquer aparelho na mesma rede que souber o endereço consegue abrir. Nunca ligue na rede do trabalho nem num Wi-Fi público.
 
+### Tema escuro
+
+O botão **🌗 Tema**, no fim do menu, alterna entre automático (segue o aparelho), escuro e claro. A escolha fica guardada em cada aparelho.
+
+As cores do escuro saem de `core/tema_escuro/gerar.py`, que monta `core/static/css/tema-escuro.css` com a paleta do Tailwind e os ajustes de `core/tema_escuro/ajustes.css`. Não edite o CSS gerado: mude o gerador ou os ajustes e rode `docker compose exec web python core/tema_escuro/gerar.py`. Um teste avisa se o arquivo gerado ficar desatualizado.
+
 ### Primeiros passos no sistema
 
 1. **Configurações:** preencha o valor da mensalidade de cada invernada e confira o dia limite e a regra.
