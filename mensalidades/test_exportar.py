@@ -36,14 +36,15 @@ def _csv(client):
 
 def test_csv_em_ordem_de_nome_com_coluna_de_assinatura(client, dezembro):
     linhas = _csv(client)
-    assert linhas[0] == ["Mensalidade de Dezembro de 2026"]
+    assert linhas[0] == ["", "Mensalidade de Dezembro de 2026"]  # na coluna do nome
+    assert linhas[1] == ["", "Data limite: 10/12/2026"]
     assert linhas[3] == [
-        "Nº", "Nome", "Invernada", "Valor", "Pago",
-        "Data do pagamento", "Forma de pagamento", "Assinatura",
+        "Nº", "Nome", "Invernada", "Valor", "Pago", "Data do pagamento", "Assinatura",
     ]  # fmt: skip
-    assert linhas[4] == ["1", "Ana Lima", "Adulta", "50,00", "Sim", "08/12/2026", "Pix", ""]
-    assert linhas[5] == ["2", "Beto Souza", "Juvenil", "30,00", "Não", "", "", ""]
-    assert ["", "Falta receber", "", "30,00"] in linhas
+    assert linhas[4] == ["1", "Ana Lima", "Adulta", "R$ 50,00", "Sim", "08/12/2026", ""]
+    assert linhas[5] == ["2", "Beto Souza", "Juvenil", "R$ 30,00", "Não", "", ""]
+    assert ["", "Total", "", "R$ 80,00"] in linhas
+    assert ["", "Falta receber", "", "R$ 30,00"] in linhas
     assert ["", "Pagos", "", "1 de 2"] in linhas
 
 
@@ -68,11 +69,15 @@ def test_excel_pronto_para_imprimir(client, dezembro):
     resposta = client.get(reverse("mensalidades:excel", args=[2026, 12]))
     assert resposta.status_code == 200
     ws = load_workbook(BytesIO(resposta.content)).active
-    assert ws["B4"].value == "Nome" and ws["H4"].value == "Assinatura"
+    assert ws["B1"].value == "Mensalidade de Dezembro de 2026" and ws["A1"].value is None
+    assert ws["B4"].value == "Nome" and ws["G4"].value == "Assinatura"
+    assert ws["H4"].value is None  # sem a forma de pagamento
     assert ws["B5"].value == "Ana Lima" and ws["E5"].value == "Sim"
     assert ws["D6"].value == Decimal("30") or ws["D6"].value == 30
+    assert ws["D6"].number_format == '"R$" #,##0.00'
+    assert ws["B5"].font.size == 13
     assert ws.column_dimensions["B"].width >= 40
-    assert ws.column_dimensions["H"].width >= 35
+    assert ws.column_dimensions["G"].width >= 40
     assert ws.page_setup.orientation == "landscape"
 
 

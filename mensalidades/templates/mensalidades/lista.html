@@ -13,10 +13,10 @@
       <div class="absolute right-0 z-30 mt-2 w-72 space-y-3 rounded-2xl bg-white p-4 shadow-xl ring-1 ring-stone-900/10">
         <p class="text-xs font-extrabold uppercase tracking-wide text-stone-400">{{ competencia|date:"F Y"|capfirst }}{% if invernada_atual %} · {{ invernada_atual }}{% endif %}</p>
         <div class="flex gap-2">
+          <a href="{% url 'mensalidades:excel' competencia.year competencia.month %}" hx-boost="false" class="btn-primario btn-mini">📊 Excel pronto</a>
           <a href="{% url 'mensalidades:csv' competencia.year competencia.month %}" hx-boost="false" class="btn-secundario btn-mini">📄 CSV</a>
-          <a href="{% url 'mensalidades:excel' competencia.year competencia.month %}" hx-boost="false" class="btn-secundario btn-mini">📊 Excel para imprimir</a>
         </div>
-        <p class="text-xs font-semibold text-stone-400">Nome, invernada, valor, pago (sim/não), data, forma e uma coluna para a assinatura. O Excel já sai com as colunas largas e pronto para imprimir.</p>
+        <p class="text-xs font-semibold text-stone-400">Nome, invernada, valor, pago (sim/não), data e uma coluna para a assinatura. O Excel já abre com as colunas na largura certa e a fonte maior, pronto para imprimir. O CSV leva só os dados: o formato não guarda largura nem fonte.</p>
       </div>
     </details>
   {% endif %}
