@@ -55,7 +55,6 @@ As colunas obrigatórias estão marcadas na coluna "Obrig.". As demais são opci
 | endereco | texto | | um campo livre só |
 | data_ingresso | data | | quando entrou no CTG |
 | is_ativo | booleano | sim | padrão: verdadeiro |
-| tamanho_roupa | texto | | para agasalhos, camisas e pilchas |
 | contato_emergencia_nome | texto | | |
 | contato_emergencia_telefone | texto | | |
 | alergias | texto | | |
@@ -99,6 +98,8 @@ O par (`id_pessoa`, `id_funcao`) não se repete.
 |---|---|---|---|
 | id | inteiro | sim | |
 | descricao | texto | sim | única |
+| idade_minima | inteiro | | em anos completos; vazio = sem limite |
+| idade_maxima | inteiro | | em anos completos; vazio = sem limite; não pode ser menor que a mínima |
 
 Invernadas iniciais: Dente de Leite, Pré Mirim, Mirim, Juvenil, Adulta, Veterana, Xiru.
 
@@ -498,6 +499,21 @@ para cada mês desde a última competência gerada (até o mês atual) até o m�
 - Lançamento que veio de pagamento não se edita nem se exclui pelo caixa: muda-se pelo pagamento.
 - **Transferência:** uma saída num caixa e uma entrada no outro, com a mesma chave. Não se edita; excluir uma ponta desfaz as duas.
 - Sem nenhum caixa cadastrado, o pagamento funciona como antes, sem pedir caixa.
+
+### Conferência de cadastros
+
+Tela **Pessoas → Conferir cadastros** (`cadastro/conferencia.py`), só de pessoas ativas:
+
+- **Faltando dados:** telefone (vale o da pessoa ou o de um responsável), CPF, número do cartão tradicionalista (só para quem dança) e contato de emergência (nome e telefone).
+- **Idade x invernada:** pela faixa de cada invernada (`idade_minima`/`idade_maxima`, em Configurações) e a idade de hoje. Mostra quem já está fora da faixa e quem passa da idade máxima até 31/12 do ano que vem (o dia em que faz a idade máxima + 1).
+
+### Alerta de faltas
+
+Em `ensaios/alertas.py`. Entra no alerta quem dança, está ativo e faltou os últimos 3 ensaios seguidos da invernada dele, ou tem 3 faltas ou mais nos últimos 30 dias. Conta todo ensaio que aconteceu até hoje, avisado ou não; ensaio cancelado não conta. Aparece no painel e na página da pessoa, com mensagem pronta para o WhatsApp (para a pessoa ou, sem telefone, para um responsável).
+
+### Mensagens de WhatsApp
+
+Cobrança, aviso de ensaio, alerta de faltas e parabéns não usam emoji: o WhatsApp do Windows estraga os que chegam pelo link. O telefone usado é o da pessoa; sem ele, o de um responsável (na cobrança, o responsável financeiro vem primeiro).
 
 ### Validações de cadastro
 

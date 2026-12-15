@@ -1,0 +1,71 @@
+{% extends "core/pagina.html" %}
+{% load ctg %}
+{% block titulo_aba %}Conferir cadastros{% endblock %}
+{% block emoji %}🔎{% endblock %}
+{% block titulo_pagina %}Conferir cadastros{% endblock %}
+{% block subtitulo %}O que falta preencher e quem está fora da idade da invernada{% if invernada_atual %} · {{ invernada_atual }}{% endif %}{% endblock %}
+{% block acoes %}<a href="{% url 'cadastro:lista' %}" data-voltar class="btn-secundario">← Pessoas</a>{% endblock %}
+
+{% block pagina %}
+  <div class="grid gap-6 lg:grid-cols-2">
+    {# Idade x invernada #}
+    <section class="surgir cartao lg:col-span-2" style="--i: 1" data-idades>
+      <h2 class="titulo-secao mb-1">🎂 Idade x invernada</h2>
+      {% if sem_faixa %}
+        <p class="text-sm font-semibold text-stone-500">
+          Nenhuma invernada tem faixa de idade ainda. Defina a idade mínima e máxima de cada uma em
+          <a href="{% url 'core:configuracoes' %}" class="link">Configurações → Invernadas</a>.
+        </p>
+      {% else %}
+        <p class="mb-4 text-sm font-semibold text-stone-500">Pela idade de hoje e pela faixa de cada invernada (em Configurações).</p>
+        <div class="grid gap-4 md:grid-cols-2">
+          <div>
+            <h3 class="mb-2 font-display text-lg font-semibold text-rose-700">⛔ Já estão fora da faixa ({{ ja_fora|length }})</h3>
+            <ul class="space-y-2">
+              {% for f in ja_fora %}
+                <li class="flex items-center justify-between gap-2 rounded-2xl bg-rose-50 px-3 py-2 ring-1 ring-rose-200">
+                  <a href="{% url 'cadastro:detalhe' f.pessoa.pk %}" class="min-w-0 truncate font-bold hover:underline">{{ f.pessoa.nome }}</a>
+                  <span class="shrink-0 text-sm font-semibold text-rose-700">{{ f.idade }} anos · {{ f.invernada|inv_emoji }} {{ f.invernada }} ({{ f.invernada.faixa_etaria }})</span>
+                </li>
+              {% empty %}
+                <li class="text-sm font-semibold text-emerald-600">✅ Ninguém fora da faixa.</li>
+              {% endfor %}
+            </ul>
+          </div>
+          <div>
+            <h3 class="mb-2 font-display text-lg font-semibold text-amber-700">⏳ Passam da idade até o fim de {{ ano_que_vem }} ({{ vao_sair|length }})</h3>
+            <ul class="space-y-2">
+              {% for f in vao_sair %}
+                <li class="flex items-center justify-between gap-2 rounded-2xl bg-amber-50 px-3 py-2 ring-1 ring-amber-200">
+                  <a href="{% url 'cadastro:detalhe' f.pessoa.pk %}" class="min-w-0 truncate font-bold hover:underline">{{ f.pessoa.nome }}</a>
+                  <span class="shrink-0 text-sm font-semibold text-amber-800">{{ f.invernada|inv_emoji }} {{ f.invernada }} · passa em {{ f.passa_em|date:"d/m/Y" }}</span>
+                </li>
+              {% empty %}
+                <li class="text-sm font-semibold text-emerald-600">✅ Ninguém passa da idade até lá.</li>
+              {% endfor %}
+            </ul>
+          </div>
+        </div>
+      {% endif %}
+    </section>
+
+    {# Dados faltando #}
+    <section class="surgir cartao lg:col-span-2" style="--i: 2" data-incompletos>
+      <h2 class="titulo-secao mb-1">📝 Faltando dados ({{ incompletos|length }})</h2>
+      <p class="mb-4 text-sm font-semibold text-stone-500">Pessoas ativas. Telefone vale o da pessoa ou o de um responsável; cartão tradicionalista só para quem dança.</p>
+      <ul class="space-y-2">
+        {% for item in incompletos %}
+          <li class="flex flex-wrap items-center justify-between gap-2 rounded-2xl bg-stone-50 px-3 py-2">
+            <a href="{% url 'cadastro:detalhe' item.pessoa.pk %}" class="font-bold hover:underline">{{ item.pessoa.nome }}</a>
+            <span class="flex flex-wrap items-center gap-1">
+              {% for campo in item.faltando %}<span class="chip bg-orange-100 text-orange-800 ring-orange-200">{{ campo }}</span>{% endfor %}
+              <a href="{% url 'cadastro:editar' item.pessoa.pk %}" class="btn-secundario btn-mini ml-1">✏️ Completar</a>
+            </span>
+          </li>
+        {% empty %}
+          <li>{% include "core/_vazio.html" with emoji="🎉" texto="Todos os cadastros estão completos!" %}</li>
+        {% endfor %}
+      </ul>
+    </section>
+  </div>
+{% endblock %}

@@ -2,18 +2,21 @@ from decimal import Decimal
 
 from django import forms
 from django.contrib import messages
-from django.db.models import Count, Q, Sum
+from django.db.models import Count, Prefetch, Q, Sum
 from django.http import HttpResponse
 from django.shortcuts import get_object_or_404, redirect, render
-from django.urls import reverse_lazy
+from django.urls import reverse, reverse_lazy
 from django.utils import timezone
 from django.utils.http import url_has_allowed_host_and_scheme
 from django.views.decorators.http import require_POST
 
 from acervo.models import EmprestimoPilcha
-from cadastro.models import DANCARINO, Funcao, Invernada, Pessoa
+from cadastro.conferencia import cadastros_incompletos, fora_da_faixa
+from cadastro.contato import contato_de, mensagem_parabens
+from cadastro.models import DANCARINO, Funcao, Invernada, Pessoa, PessoaResponsavel
 from cobrancas.devedores import resumo_atraso
 from cobrancas.models import Cobranca, Parcela
+from ensaios import alertas
 from ensaios.models import Ensaio, HorarioEnsaio
 from eventos.models import Evento
 from mensalidades.forms import ConfiguracaoMensalidadeForm, ValorMensalidadeForm
@@ -74,8 +77,20 @@ def painel(request):
         Cobranca.objects.filter(parcelas__is_pago=False), invernada
     )
     aniversariantes = sorted(
-        ativos.filter(data_nascimento__month=hoje.month), key=lambda p: p.data_nascimento.day
+        ativos.filter(data_nascimento__month=hoje.month).prefetch_related(
+            Prefetch(
+                "responsaveis", queryset=PessoaResponsavel.objects.select_related("responsavel")
+            )
+        ),
+        key=lambda p: p.data_nascimento.day,
     )
+    for p in aniversariantes:
+        # Parabéns pronto no dia e depois dele; antes, só mostra a data.
+        if p.data_nascimento.day <= hoje.day:
+            contato = contato_de(p)
+            p.link_parabens = contato.link(
+                mensagem_parabens(contato, p.data_nascimento.day == hoje.day)
+            )
     emprestadas = seletor.por_pessoa(
         EmprestimoPilcha.objects.filter(data_devolucao__isnull=True), invernada
     )
@@ -118,6 +133,9 @@ def painel(request):
         "proximo_ensaio": proximo_ensaio,
         "meses_anteriores": meses_anteriores,
         "atraso": resumo_atraso(hoje, invernada),
+        "alertas_falta": alertas.alertas_de_falta(hoje, invernada),
+        "regra_faltas": alertas,
+        "a_conferir": len(cadastros_incompletos(invernada)) + len(fora_da_faixa(hoje, invernada)),
     }
     return render(request, "core/painel.html", contexto)
 
@@ -161,6 +179,8 @@ def configuracoes(request):
         "linhas_valor": linhas_valor,
         "funcoes": Funcao.objects.annotate(total=Count("pessoas", distinct=True)),
         "invernadas": Invernada.objects.annotate(total=Count("pessoas", distinct=True)),
+        "url_agenda": request.build_absolute_uri(reverse("core:agenda")),
+        "invernadas_agenda": Invernada.objects.all(),
     }
     return render(request, "core/configuracoes.html", contexto)
 
@@ -223,9 +243,19 @@ class FuncaoExcluir(ExcluirView):
     success_url = reverse_lazy("core:configuracoes")
 
 
+class InvernadaForm(EstiloModelForm):
+    class Meta:
+        model = Invernada
+        fields = ["descricao", "idade_minima", "idade_maxima"]
+        help_texts = {
+            "idade_minima": "Em anos completos. Deixe vazio se não tem limite.",
+            "idade_maxima": "Em anos completos. Deixe vazio se não tem limite.",
+        }
+
+
 class InvernadaCriar(CriarView):
     model = Invernada
-    form_class = _form_descricao(Invernada)
+    form_class = InvernadaForm
     emoji = "💃"
     titulo = "Nova invernada"
     success_url = reverse_lazy("core:configuracoes")
@@ -233,7 +263,7 @@ class InvernadaCriar(CriarView):
 
 class InvernadaEditar(EditarView):
     model = Invernada
-    form_class = _form_descricao(Invernada)
+    form_class = InvernadaForm
     emoji = "💃"
     titulo = "Editar invernada"
     success_url = reverse_lazy("core:configuracoes")

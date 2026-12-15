@@ -10,9 +10,11 @@ from django.views.decorators.http import require_POST
 from cobrancas.devedores import devedor_da_pessoa
 from core.invernada import invernada_atual
 from core.views_genericas import CriarView, EditarView, ExcluirView
+from ensaios.alertas import alertas_de_falta
 
+from .conferencia import cadastros_incompletos, fora_da_faixa
 from .forms import PessoaForm, ResponsavelForm
-from .models import Funcao, Pessoa, PessoaInvernada, PessoaResponsavel
+from .models import Funcao, Invernada, Pessoa, PessoaInvernada, PessoaResponsavel
 
 
 def lista(request):
@@ -95,6 +97,21 @@ def _meses_da_pessoa(pessoa, hoje):
     return meses
 
 
+def conferir(request):
+    """Cadastros com dado importante vazio e quem está fora da idade da invernada."""
+    invernada = invernada_atual(request)
+    hoje = timezone.localdate()
+    faixas = fora_da_faixa(hoje, invernada)
+    contexto = {
+        "incompletos": cadastros_incompletos(invernada),
+        "ja_fora": [f for f in faixas if f.ja_esta_fora],
+        "vao_sair": [f for f in faixas if not f.ja_esta_fora],
+        "ano_que_vem": hoje.year + 1,
+        "sem_faixa": not Invernada.objects.exclude(idade_minima=None, idade_maxima=None).exists(),
+    }
+    return render(request, "cadastro/conferir.html", contexto)
+
+
 def detalhe(request, pk):
     pessoa = get_object_or_404(Pessoa, pk=pk)
     hoje = timezone.localdate()
@@ -109,6 +126,7 @@ def detalhe(request, pk):
         "meses_da_pessoa": _meses_da_pessoa(pessoa, hoje),
         "divida": devedor_da_pessoa(pessoa, hoje),
         "faltas": faltas[:6],
+        "alerta_falta": next(iter(alertas_de_falta(hoje, pessoa=pessoa)), None),
         "faltas_90_dias": faltas.filter(
             ensaio__data__gte=hoje - timedelta(days=90), ensaio__data__lte=hoje
         ).count(),

@@ -1,0 +1,293 @@
+/* Tema escuro. GERADO por core/tema_escuro/gerar.py: não edite aqui.
+   A paleta do Tailwind remapeada quando <html> tem a classe .dark; no fim, os ajustes
+   à mão de core/tema_escuro/ajustes.css. */
+
+.dark {
+  color-scheme: dark;
+  --superficie: #1f1b18;
+  background-color: #13110f;
+  --color-stone-50: #2a2522;
+  --color-stone-100: #332d2a;
+  --color-stone-200: #423b37;
+  --color-stone-300: #57504b;
+  --color-stone-400: #8f8882;
+  --color-stone-500: #aba49e;
+  --color-stone-600: #c6c0bb;
+  --color-stone-700: #d9d5d1;
+  --color-stone-800: #ebe8e5;
+  --color-stone-900: #f5f4f2;
+  --color-stone-950: #fafaf9;
+  --color-red-50: color-mix(in oklab, #450a0a 38%, #1f1b18);
+  --color-red-100: color-mix(in oklab, #7f1d1d 55%, #1f1b18);
+  --color-red-200: color-mix(in oklab, #991b1b 70%, #1f1b18);
+  --color-red-300: color-mix(in oklab, #b91c1c 85%, #1f1b18);
+  --color-red-400: #f87171;
+  --color-red-500: #ef4444;
+  --color-red-600: #f87171;
+  --color-red-700: #fca5a5;
+  --color-red-800: #fecaca;
+  --color-red-900: #fee2e2;
+  --color-red-950: #fef2f2;
+  --color-orange-50: color-mix(in oklab, #431407 38%, #1f1b18);
+  --color-orange-100: color-mix(in oklab, #7c2d12 55%, #1f1b18);
+  --color-orange-200: color-mix(in oklab, #9a3412 70%, #1f1b18);
+  --color-orange-300: color-mix(in oklab, #c2410c 85%, #1f1b18);
+  --color-orange-400: #fb923c;
+  --color-orange-500: #f97316;
+  --color-orange-600: #fb923c;
+  --color-orange-700: #fdba74;
+  --color-orange-800: #fed7aa;
+  --color-orange-900: #ffedd5;
+  --color-orange-950: #fff7ed;
+  --color-amber-50: color-mix(in oklab, #451a03 38%, #1f1b18);
+  --color-amber-100: color-mix(in oklab, #78350f 55%, #1f1b18);
+  --color-amber-200: color-mix(in oklab, #92400e 70%, #1f1b18);
+  --color-amber-300: color-mix(in oklab, #b45309 85%, #1f1b18);
+  --color-amber-400: #fbbf24;
+  --color-amber-500: #f59e0b;
+  --color-amber-600: #fbbf24;
+  --color-amber-700: #fcd34d;
+  --color-amber-800: #fde68a;
+  --color-amber-900: #fef3c7;
+  --color-amber-950: #fffbeb;
+  --color-yellow-50: color-mix(in oklab, #422006 38%, #1f1b18);
+  --color-yellow-100: color-mix(in oklab, #713f12 55%, #1f1b18);
+  --color-yellow-200: color-mix(in oklab, #854d0e 70%, #1f1b18);
+  --color-yellow-300: color-mix(in oklab, #a16207 85%, #1f1b18);
+  --color-yellow-400: #facc15;
+  --color-yellow-500: #eab308;
+  --color-yellow-600: #facc15;
+  --color-yellow-700: #fde047;
+  --color-yellow-800: #fef08a;
+  --color-yellow-900: #fef9c3;
+  --color-yellow-950: #fefce8;
+  --color-lime-50: color-mix(in oklab, #1a2e05 38%, #1f1b18);
+  --color-lime-100: color-mix(in oklab, #365314 55%, #1f1b18);
+  --color-lime-200: color-mix(in oklab, #3f6212 70%, #1f1b18);
+  --color-lime-300: color-mix(in oklab, #4d7c0f 85%, #1f1b18);
+  --color-lime-400: #a3e635;
+  --color-lime-500: #84cc16;
+  --color-lime-600: #a3e635;
+  --color-lime-700: #bef264;
+  --color-lime-800: #d9f99d;
+  --color-lime-900: #ecfccb;
+  --color-lime-950: #f7fee7;
+  --color-green-50: color-mix(in oklab, #052e16 38%, #1f1b18);
+  --color-green-100: color-mix(in oklab, #14532d 55%, #1f1b18);
+  --color-green-200: color-mix(in oklab, #166534 70%, #1f1b18);
+  --color-green-300: color-mix(in oklab, #15803d 85%, #1f1b18);
+  --color-green-400: #4ade80;
+  --color-green-500: #22c55e;
+  --color-green-600: #4ade80;
+  --color-green-700: #86efac;
+  --color-green-800: #bbf7d0;
+  --color-green-900: #dcfce7;
+  --color-green-950: #f0fdf4;
+  --color-emerald-50: color-mix(in oklab, #022c22 38%, #1f1b18);
+  --color-emerald-100: color-mix(in oklab, #064e3b 55%, #1f1b18);
+  --color-emerald-200: color-mix(in oklab, #065f46 70%, #1f1b18);
+  --color-emerald-300: color-mix(in oklab, #047857 85%, #1f1b18);
+  --color-emerald-400: #34d399;
+  --color-emerald-500: #10b981;
+  --color-emerald-600: #34d399;
+  --color-emerald-700: #6ee7b7;
+  --color-emerald-800: #a7f3d0;
+  --color-emerald-900: #d1fae5;
+  --color-emerald-950: #ecfdf5;
+  --color-teal-50: color-mix(in oklab, #042f2e 38%, #1f1b18);
+  --color-teal-100: color-mix(in oklab, #134e4a 55%, #1f1b18);
+  --color-teal-200: color-mix(in oklab, #115e59 70%, #1f1b18);
+  --color-teal-300: color-mix(in oklab, #0f766e 85%, #1f1b18);
+  --color-teal-400: #2dd4bf;
+  --color-teal-500: #14b8a6;
+  --color-teal-600: #2dd4bf;
+  --color-teal-700: #5eead4;
+  --color-teal-800: #99f6e4;
+  --color-teal-900: #ccfbf1;
+  --color-teal-950: #f0fdfa;
+  --color-cyan-50: color-mix(in oklab, #083344 38%, #1f1b18);
+  --color-cyan-100: color-mix(in oklab, #164e63 55%, #1f1b18);
+  --color-cyan-200: color-mix(in oklab, #155e75 70%, #1f1b18);
+  --color-cyan-300: color-mix(in oklab, #0e7490 85%, #1f1b18);
+  --color-cyan-400: #22d3ee;
+  --color-cyan-500: #06b6d4;
+  --color-cyan-600: #22d3ee;
+  --color-cyan-700: #67e8f9;
+  --color-cyan-800: #a5f3fc;
+  --color-cyan-900: #cffafe;
+  --color-cyan-950: #ecfeff;
+  --color-sky-50: color-mix(in oklab, #082f49 38%, #1f1b18);
+  --color-sky-100: color-mix(in oklab, #0c4a6e 55%, #1f1b18);
+  --color-sky-200: color-mix(in oklab, #075985 70%, #1f1b18);
+  --color-sky-300: color-mix(in oklab, #0369a1 85%, #1f1b18);
+  --color-sky-400: #38bdf8;
+  --color-sky-500: #0ea5e9;
+  --color-sky-600: #38bdf8;
+  --color-sky-700: #7dd3fc;
+  --color-sky-800: #bae6fd;
+  --color-sky-900: #e0f2fe;
+  --color-sky-950: #f0f9ff;
+  --color-blue-50: color-mix(in oklab, #172554 38%, #1f1b18);
+  --color-blue-100: color-mix(in oklab, #1e3a8a 55%, #1f1b18);
+  --color-blue-200: color-mix(in oklab, #1e40af 70%, #1f1b18);
+  --color-blue-300: color-mix(in oklab, #1d4ed8 85%, #1f1b18);
+  --color-blue-400: #60a5fa;
+  --color-blue-500: #3b82f6;
+  --color-blue-600: #60a5fa;
+  --color-blue-700: #93c5fd;
+  --color-blue-800: #bfdbfe;
+  --color-blue-900: #dbeafe;
+  --color-blue-950: #eff6ff;
+  --color-indigo-50: color-mix(in oklab, #1e1b4b 38%, #1f1b18);
+  --color-indigo-100: color-mix(in oklab, #312e81 55%, #1f1b18);
+  --color-indigo-200: color-mix(in oklab, #3730a3 70%, #1f1b18);
+  --color-indigo-300: color-mix(in oklab, #4338ca 85%, #1f1b18);
+  --color-indigo-400: #818cf8;
+  --color-indigo-500: #6366f1;
+  --color-indigo-600: #818cf8;
+  --color-indigo-700: #a5b4fc;
+  --color-indigo-800: #c7d2fe;
+  --color-indigo-900: #e0e7ff;
+  --color-indigo-950: #eef2ff;
+  --color-violet-50: color-mix(in oklab, #2e1065 38%, #1f1b18);
+  --color-violet-100: color-mix(in oklab, #4c1d95 55%, #1f1b18);
+  --color-violet-200: color-mix(in oklab, #5b21b6 70%, #1f1b18);
+  --color-violet-300: color-mix(in oklab, #6d28d9 85%, #1f1b18);
+  --color-violet-400: #a78bfa;
+  --color-violet-500: #8b5cf6;
+  --color-violet-600: #a78bfa;
+  --color-violet-700: #c4b5fd;
+  --color-violet-800: #ddd6fe;
+  --color-violet-900: #ede9fe;
+  --color-violet-950: #f5f3ff;
+  --color-purple-50: color-mix(in oklab, #3b0764 38%, #1f1b18);
+  --color-purple-100: color-mix(in oklab, #581c87 55%, #1f1b18);
+  --color-purple-200: color-mix(in oklab, #6b21a8 70%, #1f1b18);
+  --color-purple-300: color-mix(in oklab, #7e22ce 85%, #1f1b18);
+  --color-purple-400: #c084fc;
+  --color-purple-500: #a855f7;
+  --color-purple-600: #c084fc;
+  --color-purple-700: #d8b4fe;
+  --color-purple-800: #e9d5ff;
+  --color-purple-900: #f3e8ff;
+  --color-purple-950: #faf5ff;
+  --color-fuchsia-50: color-mix(in oklab, #4a044e 38%, #1f1b18);
+  --color-fuchsia-100: color-mix(in oklab, #701a75 55%, #1f1b18);
+  --color-fuchsia-200: color-mix(in oklab, #86198f 70%, #1f1b18);
+  --color-fuchsia-300: color-mix(in oklab, #a21caf 85%, #1f1b18);
+  --color-fuchsia-400: #e879f9;
+  --color-fuchsia-500: #d946ef;
+  --color-fuchsia-600: #e879f9;
+  --color-fuchsia-700: #f0abfc;
+  --color-fuchsia-800: #f5d0fe;
+  --color-fuchsia-900: #fae8ff;
+  --color-fuchsia-950: #fdf4ff;
+  --color-pink-50: color-mix(in oklab, #500724 38%, #1f1b18);
+  --color-pink-100: color-mix(in oklab, #831843 55%, #1f1b18);
+  --color-pink-200: color-mix(in oklab, #9d174d 70%, #1f1b18);
+  --color-pink-300: color-mix(in oklab, #be185d 85%, #1f1b18);
+  --color-pink-400: #f472b6;
+  --color-pink-500: #ec4899;
+  --color-pink-600: #f472b6;
+  --color-pink-700: #f9a8d4;
+  --color-pink-800: #fbcfe8;
+  --color-pink-900: #fce7f3;
+  --color-pink-950: #fdf2f8;
+  --color-rose-50: color-mix(in oklab, #4c0519 38%, #1f1b18);
+  --color-rose-100: color-mix(in oklab, #881337 55%, #1f1b18);
+  --color-rose-200: color-mix(in oklab, #9f1239 70%, #1f1b18);
+  --color-rose-300: color-mix(in oklab, #be123c 85%, #1f1b18);
+  --color-rose-400: #fb7185;
+  --color-rose-500: #f43f5e;
+  --color-rose-600: #fb7185;
+  --color-rose-700: #fda4af;
+  --color-rose-800: #fecdd3;
+  --color-rose-900: #ffe4e6;
+  --color-rose-950: #fff1f2;
+}
+
+/* ── Ajustes à mão ── */
+
+/* Branco sólido ou quase (cartões, menus, botões claros) vira a superfície escura.
+   Os brancos bem transparentes (/20 a /40) ficam: são o brilho sobre os degradês. */
+.dark .bg-white,
+.dark .hover\:bg-white:hover,
+.dark .cartao,
+.dark .campo,
+.dark .btn-secundario { background-color: var(--superficie); }
+.dark .bg-white\/95 { background-color: rgb(31 27 24 / 0.95); }
+.dark .bg-white\/90 { background-color: rgb(31 27 24 / 0.9); }
+.dark .bg-white\/80,
+.dark .hover\:bg-white\/80:hover { background-color: rgb(31 27 24 / 0.8); }
+.dark .bg-white\/75 { background-color: rgb(31 27 24 / 0.8); }
+.dark .bg-white\/70 { background-color: rgb(31 27 24 / 0.7); }
+.dark .bg-white\/60 { background-color: rgb(31 27 24 / 0.6); }
+.dark .ring-white { --tw-ring-color: rgb(255 255 255 / 0.25); }
+.dark .ring-black\/5 { --tw-ring-color: rgb(255 255 255 / 0.08); }
+.dark .cartao { --tw-ring-color: rgb(255 255 255 / 0.06); }
+
+/* Fundo escurecido atrás da gaveta do menu */
+.dark .bg-stone-900\/30 { background-color: rgb(0 0 0 / 0.55); }
+
+/* Botão amarelo: o texto escuro continua escuro */
+.dark .btn-amarelo { color: #422006; }
+
+/* Degradês grandes (boas-vindas, cabeçalhos): uma sombra por dentro escurece só o fundo,
+   sem apagar o texto branco. As pontas em tom 300 voltam à cor original (no escuro, o 300
+   vira um tom escuro e o degradê terminaria em marrom). */
+.dark .bg-gradient-to-br.text-white { box-shadow: inset 0 0 0 100vmax rgb(0 0 0 / 0.2); }
+.dark .to-yellow-300 { --tw-gradient-to: #fde047; }
+.dark .to-orange-300 { --tw-gradient-to: #fdba74; }
+.dark .via-yellow-300 { --tw-gradient-via: #fde047; }
+
+/* Manchas coloridas do fundo, bem mais discretas */
+.dark .fundo-manchas {
+  background:
+    radial-gradient(28rem 28rem at 0% 0%, rgb(16 185 129 / 0.10), transparent 70%),
+    radial-gradient(32rem 32rem at 100% 40%, rgb(234 179 8 / 0.07), transparent 70%),
+    radial-gradient(30rem 30rem at 40% 105%, rgb(244 63 94 / 0.08), transparent 70%);
+}
+
+/* Avisos (toasts) */
+.dark .toast { box-shadow: 0 12px 30px -10px rgb(0 0 0 / 0.6); }
+.dark .toast-sucesso { background: #0f2a22; color: #6ee7b7; outline-color: #065f46; }
+.dark .toast-erro { background: #33141b; color: #fda4af; outline-color: #9f1239; }
+
+/* Campos (campos.css): as variáveis de cor do calendário e do select */
+.dark {
+  --verde-claro: #0f2a22;
+  --verde-anel: #134e3d;
+  --verde-escuro: #6ee7b7;
+  --pedra-borda: #423b37;
+  --pedra-hover: #57504b;
+  --pedra-texto: #ebe8e5;
+  --pedra-fraco: #8f8882;
+  --sombra-flutuante: 0 18px 40px -12px rgb(0 0 0 / 0.7), 0 0 0 1px rgb(255 255 255 / 0.08);
+}
+.dark .campo[aria-invalid="true"],
+.dark [aria-invalid="true"] + .campo-data,
+.dark select[aria-invalid="true"] + .ts-wrapper.campo { border-color: #9f1239; background-color: #2a1419; }
+.dark input.campo-check:focus-visible { outline-color: #065f46; }
+.dark .ts-wrapper.campo.plugin-remove_button .item .remove:hover { background: #065f46; color: #d1fae5; }
+.dark .ts-dropdown,
+.dark .ts-dropdown .ts-dropdown-content { background: var(--superficie); color: var(--pedra-texto); }
+.dark .ts-dropdown .highlight { background: rgb(202 138 4 / 0.45); }
+.dark .ts-control,
+.dark .ts-wrapper.single.input-active .ts-control { background: transparent; color: inherit; }
+.dark .flatpickr-calendar { background: var(--superficie); }
+.dark .flatpickr-months .flatpickr-month,
+.dark .flatpickr-months .flatpickr-prev-month,
+.dark .flatpickr-months .flatpickr-next-month { color: var(--pedra-texto); fill: var(--pedra-texto); }
+.dark .flatpickr-current-month .flatpickr-monthDropdown-months { background: var(--superficie); color: var(--pedra-texto); }
+.dark .flatpickr-current-month input.cur-year { color: var(--pedra-texto); }
+.dark .numInputWrapper span.arrowUp::after { border-bottom-color: var(--pedra-fraco); }
+.dark .numInputWrapper span.arrowDown::after { border-top-color: var(--pedra-fraco); }
+.dark .flatpickr-day.prevMonthDay,
+.dark .flatpickr-day.nextMonthDay,
+.dark .flatpickr-day.flatpickr-disabled { color: #8a817b; }
+
+/* Coreografias: o tablado continua de madeira; o que fica fora dele acompanha o tema */
+.dark .ficha-nome { color: #ebe8e5; }
+.dark .tablado .ficha-nome,
+.dark .ficha-voando .ficha-nome { color: #44403c; }
+.dark .escalacao:fullscreen { background: #13110f; }

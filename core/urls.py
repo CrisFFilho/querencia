@@ -1,6 +1,6 @@
 from django.urls import path
 
-from . import views, views_app
+from . import agenda, views, views_app
 
 app_name = "core"
 
@@ -9,6 +9,7 @@ urlpatterns = [
     path("manifest.webmanifest", views_app.manifest, name="manifest"),
     path("sw.js", views_app.service_worker, name="service_worker"),
     path("offline/", views_app.offline, name="offline"),
+    path("agenda.ics", agenda.agenda_ics, name="agenda"),
     path("invernada/", views.escolher_invernada, name="invernada"),
     path("configuracoes/", views.configuracoes, name="configuracoes"),
     path("configuracoes/mensalidade/", views.config_salvar, name="config_salvar"),

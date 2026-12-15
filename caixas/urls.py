@@ -1,6 +1,6 @@
 from django.urls import path
 
-from . import exportar, views
+from . import exportar, prestacao, views
 
 app_name = "caixas"
 
@@ -8,6 +8,7 @@ urlpatterns = [
     path("", views.lista, name="lista"),
     path("novo/", views.CaixaCriar.as_view(), name="criar"),
     path("transferir/", views.TransferenciaView.as_view(), name="transferir"),
+    path("prestacao-de-contas/", prestacao.prestacao, name="prestacao"),
     path("<int:pk>/", views.detalhe, name="detalhe"),
     path("<int:pk>/editar/", views.CaixaEditar.as_view(), name="editar"),
     path("<int:pk>/excel/", exportar.excel, name="excel"),

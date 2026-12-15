@@ -92,7 +92,8 @@
       <ul class="space-y-2">
         {% for inv in invernadas %}
           <li class="flex items-center justify-between gap-2 rounded-2xl bg-stone-50 px-3 py-2 font-semibold">
-            <span>{{ inv|inv_emoji }} {{ inv }} <span class="text-stone-400">· {{ inv.total }}</span></span>
+            <span>{{ inv|inv_emoji }} {{ inv }} <span class="text-stone-400">· {{ inv.total }}</span>
+              {% if inv.faixa_etaria %}<span class="block text-xs font-bold text-stone-400 sm:inline sm:pl-1">🎂 {{ inv.faixa_etaria }}</span>{% endif %}</span>
             <span class="flex gap-1">
               <a href="{% url 'core:invernada_editar' inv.pk %}" class="rounded-xl px-2 py-1 text-stone-400 hover:bg-white hover:text-stone-700">✏️</a>
               <a href="{% url 'core:invernada_excluir' inv.pk %}" class="rounded-xl px-2 py-1 text-stone-400 hover:bg-white hover:text-rose-500">🗑️</a>
@@ -119,7 +120,36 @@
       </div>
     </section>
 
-    <section class="surgir rounded-3xl border-2 border-dashed border-stone-200 p-5 lg:col-span-2" style="--i: 5">
+    {# Agenda: opcional #}
+    <section class="surgir cartao lg:col-span-2" style="--i: 5" data-agenda>
+      <h2 class="titulo-secao mb-1">📅 Agenda no celular <span class="text-sm font-semibold text-stone-400">· opcional</span></h2>
+      <p class="mb-4 text-sm font-semibold text-stone-500">
+        Ensaios, eventos e aniversários no Google Agenda ou no calendário do celular. Escolha a invernada ou deixe todas.
+      </p>
+      <div class="grid gap-4 md:grid-cols-2">
+        <div class="space-y-2 rounded-2xl bg-stone-50 p-4">
+          <p class="font-display text-lg font-semibold">⬇️ Baixar e importar</p>
+          <p class="text-sm font-semibold text-stone-500">Funciona sempre. Importa uma cópia de agora: depois de mudanças grandes, baixe de novo.</p>
+          <div class="flex flex-wrap gap-2">
+            <a href="{% url 'core:agenda' %}?baixar=1" hx-boost="false" class="btn-secundario btn-mini">🌈 Todas</a>
+            {% for inv in invernadas_agenda %}
+              <a href="{% url 'core:agenda' %}?baixar=1&amp;invernada={{ inv.pk }}" hx-boost="false" class="btn-secundario btn-mini">{{ inv|inv_emoji }} {{ inv }}</a>
+            {% endfor %}
+          </div>
+        </div>
+        <div class="space-y-2 rounded-2xl bg-stone-50 p-4">
+          <p class="font-display text-lg font-semibold">🔗 Assinar o link</p>
+          <p class="text-sm font-semibold text-stone-500">
+            O calendário atualiza sozinho, mas só quando o sistema estiver no ar pela internet.
+            Rodando só neste computador, use o "Baixar".
+          </p>
+          <input id="link-agenda" readonly value="{{ url_agenda }}" class="campo !py-1.5 text-sm" onclick="this.select()">
+          <button type="button" data-copiar="#link-agenda" class="btn-secundario btn-mini">📋 Copiar link</button>
+        </div>
+      </div>
+    </section>
+
+    <section class="surgir rounded-3xl border-2 border-dashed border-stone-200 p-5 lg:col-span-2" style="--i: 6">
       <p class="font-semibold text-stone-500">
         🛠️ <a href="/admin/" class="link" hx-boost="false">Área técnica</a>: o admin do Django, para consultar o histórico completo de qualquer tabela.
         Pede usuário (crie com <code class="rounded bg-stone-100 px-1">createsuperuser</code>, veja o README).
