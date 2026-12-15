@@ -256,9 +256,9 @@ def test_aviso_do_whatsapp(juvenil):
     )
     Falta.objects.create(ensaio=ensaio, pessoa=_pessoa("Arthur"), is_avisou=True, motivo="prova")
     assert aviso_whatsapp(ensaio) == (
-        "🌱 *Ensaio da Juvenil*\n"
-        "📅 Terça-feira, 15/12 às 19h30\n"
-        "📍 Galpão\n"
+        "*Ensaio da Juvenil*\n"
+        "Terça-feira, 15/12 às 19h30\n"
+        "Local: Galpão\n"
         "\n"
         "Já avisaram que não vão:\n"
         "• Arthur (prova)"
@@ -270,5 +270,14 @@ def test_aviso_do_whatsapp_de_ensaio_cancelado(juvenil):
         data=date(2026, 12, 15), invernada=juvenil, is_realizado=False, observacao="Feriado"
     )
     assert aviso_whatsapp(ensaio) == (
-        "🌱 *Ensaio da Juvenil cancelado* 🌧️\n📅 Terça-feira, 15/12\n📝 Feriado"
+        "*Ensaio da Juvenil cancelado*\nTerça-feira, 15/12\nObs.: Feriado"
     )
+
+
+def test_aviso_do_whatsapp_sem_emoji(juvenil):
+    """O WhatsApp do Windows estraga caracteres fora do plano básico (emojis) vindos do link."""
+    ensaio = Ensaio.objects.create(
+        data=date(2026, 12, 15), invernada=juvenil, local="Galpão", observacao="Levar a pilcha"
+    )
+    Falta.objects.create(ensaio=ensaio, pessoa=_pessoa("Arthur"), is_avisou=True)
+    assert all(ord(c) <= 0xFFFF for c in aviso_whatsapp(ensaio))

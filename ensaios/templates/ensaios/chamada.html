@@ -5,7 +5,7 @@
 {% block titulo_pagina %}{{ ensaio.invernada }}{% endblock %}
 {% block subtitulo %}{{ ensaio.data|date:"l, d \d\e F \d\e Y"|capfirst }}{% if ensaio.horario %} · {{ ensaio.hora_curta }}{% endif %}{% if ensaio.local %} · 📍 {{ ensaio.local }}{% endif %}{% endblock %}
 {% block acoes %}
-  <a href="{% url 'ensaios:lista' %}" class="btn-secundario">← Ensaios</a>
+  <a href="{% url 'ensaios:lista' %}" data-voltar class="btn-secundario">← Ensaios</a>
   <a href="{% url 'ensaios:editar' ensaio.pk %}" class="btn-secundario">✏️ Editar</a>
   <form method="post" action="{% url 'ensaios:alternar_realizado' ensaio.pk %}">{% csrf_token %}
     <button class="btn-secundario">{% if ensaio.is_futuro %}{% if ensaio.is_realizado %}🌧️ Cancelar{% else %}📅 Vai acontecer{% endif %}{% elif ensaio.is_realizado %}🌧️ Não aconteceu{% else %}💃 Aconteceu{% endif %}</button>

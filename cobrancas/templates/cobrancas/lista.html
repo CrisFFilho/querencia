@@ -4,11 +4,14 @@
 {% block emoji %}🧾{% endblock %}
 {% block titulo_pagina %}Cobranças{% endblock %}
 {% block subtitulo %}{{ em_aberto|brl }} para receber nesta lista{% endblock %}
-{% block acoes %}<a href="{% url 'cobrancas:criar' %}" class="btn-primario">➕ Nova cobrança</a>{% endblock %}
+{% block acoes %}
+  <a href="{% url 'cobrancas:devedores' %}" class="btn-secundario">📣 Quem está devendo</a>
+  <a href="{% url 'cobrancas:criar' %}" class="btn-primario">➕ Nova cobrança</a>
+{% endblock %}
 
 {% block pagina %}
   <form method="get" class="surgir cartao mb-6 space-y-3" style="--i: 1"
-        hx-get="{% url 'cobrancas:lista' %}" hx-target="#resultado" hx-select="#resultado" hx-swap="outerHTML" hx-push-url="true"
+        hx-get="{% url 'cobrancas:lista' %}" hx-target="#resultado" hx-select="#resultado" hx-swap="outerHTML" hx-replace-url="true"
         hx-trigger="input changed delay:300ms from:input[name=q], change">
     <input type="search" name="q" value="{{ q }}" placeholder="🔎 Buscar por descrição ou nome…" class="campo" autocomplete="off">
     <div class="flex flex-wrap gap-2">

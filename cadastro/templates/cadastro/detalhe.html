@@ -3,7 +3,7 @@
 {% block titulo %}{{ pessoa.nome }}{% endblock %}
 
 {% block conteudo %}
-  <a href="{% url 'cadastro:lista' %}" class="surgir mb-4 inline-flex font-bold text-stone-500 hover:text-stone-800">← Pessoas</a>
+  <a href="{% url 'cadastro:lista' %}" data-voltar class="surgir mb-4 inline-flex font-bold text-stone-500 hover:text-stone-800">← Pessoas</a>
 
   {# Cartão principal #}
   <section class="surgir relative mb-6 overflow-hidden rounded-[2rem] bg-gradient-to-br from-emerald-400 via-teal-400 to-sky-400 p-6 text-white shadow-xl sm:p-8">
@@ -115,23 +115,45 @@
     </section>
 
     {# Mensalidades #}
-    <section class="cartao surgir" style="--i: 6">
-      <h2 class="titulo-secao mb-3">💰 Mensalidades</h2>
-      <ul class="space-y-2">
-        {% for m in mensalidades %}
-          <li class="flex items-center justify-between rounded-2xl bg-stone-50 px-3 py-2 font-semibold">
-            <span>{{ m.mensalidade.competencia|date:"F/Y"|capfirst }}</span>
-            <span class="flex items-center gap-2">
-              {{ m.valor|brl }}
-              {% if m.is_pago %}<span class="chip bg-emerald-100 text-emerald-700 ring-emerald-200">✅ pago</span>
-              {% elif m.is_vencida %}<span class="chip bg-rose-100 text-rose-700 ring-rose-200">⏰ vencida</span>
-              {% else %}<span class="chip bg-yellow-100 text-yellow-800 ring-yellow-200">⏳ em aberto</span>{% endif %}
+    <section class="cartao surgir" style="--i: 6" data-mensalidades-pessoa>
+      <div class="mb-3 flex flex-wrap items-center justify-between gap-2">
+        <h2 class="titulo-secao">💰 Mensalidades de {{ ano }}</h2>
+        <a href="{% url 'mensalidades:ano' ano %}" class="text-sm font-bold text-amber-600 hover:underline">📅 Resumo do ano</a>
+      </div>
+      <div class="grid grid-cols-6 gap-1.5 sm:grid-cols-12">
+        {% for m in meses_da_pessoa %}
+          {% if m.linha %}
+            <a href="{% url 'mensalidades:mes' m.competencia.year m.competencia.month %}?q={{ pessoa.nome|urlencode }}"
+               class="flex flex-col items-center rounded-xl py-1.5 text-xs font-bold ring-1 transition hover:scale-105
+                      {% if m.situacao == 'pago' %}bg-emerald-50 text-emerald-700 ring-emerald-200{% elif m.situacao == 'atrasado' %}bg-rose-100 text-rose-700 ring-rose-300{% else %}bg-amber-50 text-amber-700 ring-amber-200{% endif %}"
+               title="{{ m.competencia|date:'F'|capfirst }}: {{ m.linha.valor|brl }} · {% if m.situacao == 'pago' %}pago{% if m.linha.data_pagamento %} em {{ m.linha.data_pagamento|date:'d/m' }}{% endif %}{% elif m.situacao == 'atrasado' %}atrasado{% else %}em aberto (ainda não venceu){% endif %}">
+              <span>{{ m.competencia|date:"M"|capfirst }}</span>
+              <span>{% if m.situacao == 'pago' %}✅{% elif m.situacao == 'atrasado' %}⏰{% else %}⏳{% endif %}</span>
+            </a>
+          {% else %}
+            <span class="flex flex-col items-center rounded-xl bg-stone-50 py-1.5 text-xs font-bold text-stone-300 ring-1 ring-stone-100" title="{{ m.competencia|date:'F'|capfirst }}: fora da mensalidade">
+              <span>{{ m.competencia|date:"M"|capfirst }}</span><span>–</span>
             </span>
-          </li>
-        {% empty %}
-          <li class="font-semibold text-stone-400">Nenhuma mensalidade ainda.</li>
+          {% endif %}
         {% endfor %}
-      </ul>
+      </div>
+
+      {% if divida %}
+        <div class="mt-4 rounded-2xl bg-rose-50 p-3 ring-1 ring-rose-200" data-divida>
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <p class="font-extrabold text-rose-700">⏰ Deve {{ divida.total|brl }} <span class="text-sm font-bold text-rose-500">({{ divida.dividas|length }} pendência{{ divida.dividas|length|pluralize }})</span></p>
+            <a href="{{ divida.link_cobrar }}" target="_blank" rel="noopener" hx-boost="false" class="btn-primario btn-mini"
+               title="{% if divida.telefone %}Abre a conversa com {{ divida.contato|default:divida.nome }}{% else %}Sem telefone no cadastro: você escolhe o contato no WhatsApp{% endif %}">🟢 Cobrar</a>
+          </div>
+          <ul class="mt-2 space-y-1 text-sm font-semibold text-rose-800">
+            {% for d in divida.dividas %}
+              <li class="flex justify-between gap-2"><a href="{{ d.url }}" class="hover:underline">{{ d.descricao }}</a><span class="whitespace-nowrap">{{ d.valor|brl }}</span></li>
+            {% endfor %}
+          </ul>
+        </div>
+      {% else %}
+        <p class="mt-4 text-sm font-bold text-emerald-600" data-em-dia>✅ Em dia: nada vencido.</p>
+      {% endif %}
     </section>
 
     {# Faltas #}

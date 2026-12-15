@@ -1,0 +1,95 @@
+{% extends "core/pagina.html" %}
+{% load ctg %}
+{% block titulo_aba %}Mensalidades {{ ano }}{% endblock %}
+{% block emoji %}📅{% endblock %}
+{% block titulo_pagina %}Resumo de {{ ano }}{% endblock %}
+{% block subtitulo %}Cada pessoa numa linha, cada mês numa coluna: quem pagou e quem deve{% endblock %}
+{% block acoes %}
+  <a href="{% url 'mensalidades:lista' %}" data-voltar class="btn-secundario">← Mensalidades</a>
+  <a href="{% url 'cobrancas:devedores' %}" class="btn-secundario">📣 Quem está devendo</a>
+{% endblock %}
+
+{% block pagina %}
+  <div class="surgir mb-5 flex flex-wrap items-center justify-between gap-3" style="--i: 1">
+    <div class="flex items-center gap-2">
+      <a href="{% url 'mensalidades:ano' ano|add:-1 %}{% if so_devendo %}?so=devendo{% endif %}" class="btn-secundario btn-mini" aria-label="Ano anterior">‹ {{ ano|add:-1 }}</a>
+      <span class="font-display text-2xl font-bold">{{ ano }}</span>
+      <a href="{% url 'mensalidades:ano' ano|add:1 %}{% if so_devendo %}?so=devendo{% endif %}" class="btn-secundario btn-mini" aria-label="Próximo ano">{{ ano|add:1 }} ›</a>
+    </div>
+    <div class="flex flex-wrap gap-2">
+      <a href="?" class="opcao-chip {% if not so_devendo %}!bg-emerald-500 !text-white{% endif %}">🌈 Todos</a>
+      <a href="?so=devendo" class="opcao-chip {% if so_devendo %}!bg-rose-500 !text-white{% endif %}">⏰ Só quem deve ({{ qtd_devendo }})</a>
+    </div>
+  </div>
+
+  <div class="surgir mb-5 grid grid-cols-2 gap-3 sm:grid-cols-3" style="--i: 2">
+    <div class="cartao !p-4"><p class="text-xs font-extrabold uppercase tracking-wide text-stone-400">💰 Recebido no ano</p><p class="font-display text-2xl font-bold text-emerald-600">{{ total_recebido|brl }}</p></div>
+    <div class="cartao !p-4"><p class="text-xs font-extrabold uppercase tracking-wide text-stone-400">🎯 Previsto no ano</p><p class="font-display text-2xl font-bold text-stone-700">{{ total_previsto|brl }}</p></div>
+    <div class="cartao col-span-2 !p-4 sm:col-span-1"><p class="text-xs font-extrabold uppercase tracking-wide text-stone-400">⏰ Em atraso</p><p class="font-display text-2xl font-bold text-rose-600">{{ total_deve|brl }}</p><p class="text-sm font-bold text-stone-500">{{ qtd_devendo }} pessoa{{ qtd_devendo|pluralize }}</p></div>
+  </div>
+
+  {% if pessoas %}
+    <div class="surgir cartao overflow-x-auto !p-0" style="--i: 3" data-grade-ano>
+      <table class="w-full border-separate border-spacing-0 text-sm">
+        <thead>
+          <tr class="text-xs font-extrabold uppercase tracking-wide text-stone-400">
+            <th class="sticky left-0 z-10 bg-white px-4 py-3 text-left">Pessoa</th>
+            {% for m in meses %}
+              <th class="px-1 py-3 text-center"><a href="{% url 'mensalidades:mes' m.year m.month %}" class="hover:text-amber-600">{{ m|date:"M" }}</a></th>
+            {% endfor %}
+            <th class="px-4 py-3 text-right">Deve</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for p in pessoas %}
+            <tr class="group">
+              <td class="sticky left-0 z-10 max-w-48 truncate border-t border-stone-100 bg-white px-4 py-2 font-bold group-hover:bg-amber-50">
+                <a href="{% url 'cadastro:detalhe' p.pessoa.pk %}" class="hover:text-amber-600" title="{{ p.pessoa.nome }}">{{ p.pessoa.nome|nome_curto }}</a>
+              </td>
+              {% for c in p.meses %}
+                <td class="border-t border-stone-100 px-1 py-2 text-center group-hover:bg-amber-50/60">
+                  {% if c %}
+                    {% with comp=c.linha.mensalidade.competencia %}
+                    <a href="{% url 'mensalidades:mes' comp.year comp.month %}?q={{ p.pessoa.nome|urlencode }}"
+                       class="mx-auto grid h-8 w-8 place-items-center rounded-xl text-base ring-1 transition hover:scale-110
+                              {% if c.situacao == 'pago' %}bg-emerald-50 ring-emerald-200{% elif c.situacao == 'atrasado' %}bg-rose-100 ring-rose-300{% else %}bg-amber-50 ring-amber-200{% endif %}"
+                       title="{{ comp|date:'F'|capfirst }}: {{ c.linha.valor|brl }} · {% if c.situacao == 'pago' %}pago{% if c.linha.data_pagamento %} em {{ c.linha.data_pagamento|date:'d/m' }}{% endif %}{% elif c.situacao == 'atrasado' %}atrasado{% else %}em aberto (ainda não venceu){% endif %}">{% if c.situacao == 'pago' %}✅{% elif c.situacao == 'atrasado' %}⏰{% else %}⏳{% endif %}</a>
+                    {% endwith %}
+                  {% else %}
+                    <span class="text-stone-300" title="Não está neste mês">–</span>
+                  {% endif %}
+                </td>
+              {% endfor %}
+              <td class="whitespace-nowrap border-t border-stone-100 px-4 py-2 text-right group-hover:bg-amber-50/60">
+                {% if p.atrasados %}
+                  <span class="font-display font-bold text-rose-600">{{ p.deve|brl }}</span>
+                  <span class="block text-xs font-bold text-stone-400">{{ p.atrasados }} {{ p.atrasados|pluralize:"mês,meses" }}</span>
+                {% else %}
+                  <span class="font-bold text-emerald-600">em dia</span>
+                {% endif %}
+              </td>
+            </tr>
+          {% endfor %}
+        </tbody>
+        <tfoot>
+          <tr class="text-xs font-extrabold text-stone-500">
+            <td class="sticky left-0 z-10 border-t-2 border-stone-200 bg-stone-50 px-4 py-2">Recebido</td>
+            {% for m in por_mes %}
+              <td class="border-t-2 border-stone-200 bg-stone-50 px-1 py-2 text-center" title="Recebido {{ m.recebido|brl }} de {{ m.previsto|brl }}">
+                {% if m.previsto %}{{ m.recebido|porcentagem:m.previsto }}%{% else %}<span class="text-stone-300">—</span>{% endif %}
+              </td>
+            {% endfor %}
+            <td class="border-t-2 border-stone-200 bg-stone-50 px-4 py-2 text-right">{{ total_recebido|brl }}</td>
+          </tr>
+        </tfoot>
+      </table>
+    </div>
+    <p class="mt-3 text-sm font-semibold text-stone-400">✅ pago · ⏰ atrasado · ⏳ em aberto (ainda não venceu) · <span class="text-stone-300">–</span> não está no mês. Toque num mês para abrir a mensalidade daquela pessoa.</p>
+  {% else %}
+    {% if so_devendo %}
+      {% include "core/_vazio.html" with emoji="🏅" texto="Ninguém deve nada neste ano. Tudo em dia, tchê!" %}
+    {% else %}
+      {% include "core/_vazio.html" with emoji="🐷" texto="Nenhuma mensalidade gerada neste ano." %}
+    {% endif %}
+  {% endif %}
+{% endblock %}

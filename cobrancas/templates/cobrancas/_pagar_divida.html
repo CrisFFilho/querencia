@@ -1,0 +1,10 @@
+{# Formulário de "Pagou!" dentro da lista de quem está devendo. Variáveis: form, url, alvo #}
+<form hx-post="{{ url }}" hx-target="#{{ alvo }}"
+      class="surgir mt-2 grid gap-2 rounded-2xl bg-emerald-50 p-3 ring-2 ring-emerald-200 sm:grid-cols-[1fr_1fr_auto_auto]">
+  {% if form.caixa %}<div class="flex items-center gap-2 sm:col-span-full"><span class="shrink-0 text-sm font-extrabold text-emerald-800">💰 Entrou em</span><div class="min-w-0 flex-1">{{ form.caixa }}</div></div>{% endif %}
+  {{ form.forma_pagamento }}
+  {{ form.data_pagamento }}
+  <button class="btn-primario btn-mini">✅ Confirmar</button>
+  <button type="button" hx-on:click="document.getElementById('{{ alvo }}').innerHTML = ''" class="btn-secundario btn-mini">Cancelar</button>
+  {% for campo in form %}{% for erro in campo.errors %}<p class="text-sm font-bold text-rose-600 sm:col-span-full">⚠️ {{ campo.label }}: {{ erro }}</p>{% endfor %}{% endfor %}
+</form>

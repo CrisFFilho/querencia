@@ -1,0 +1,95 @@
+{% load ctg %}<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Extrato {{ caixa.nome }} · {{ periodo.rotulo }}</title>
+  <style>
+    @page { size: A4; margin: 14mm 12mm; }
+    * { box-sizing: border-box; }
+    body { margin: 0; padding: 24px; font: 13px/1.45 system-ui, "Segoe UI", Roboto, sans-serif; color: #1c1917; background: #f5f5f4; }
+    .folha { max-width: 860px; margin: 0 auto; background: #fff; padding: 28px 32px; border-radius: 16px; box-shadow: 0 4px 24px rgb(0 0 0 / .08); }
+    header { display: flex; justify-content: space-between; gap: 16px; border-bottom: 3px solid #6366f1; padding-bottom: 12px; margin-bottom: 16px; }
+    h1 { margin: 0; font-size: 22px; }
+    .sub { margin: 2px 0 0; color: #57534e; font-weight: 600; }
+    .marca { text-align: right; color: #57534e; font-size: 12px; }
+    .marca strong { display: block; font-size: 15px; color: #1c1917; }
+    .resumo { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin-bottom: 18px; }
+    .resumo div { border: 1px solid #e7e5e4; border-radius: 10px; padding: 8px 10px; }
+    .resumo span { display: block; font-size: 10px; font-weight: 800; text-transform: uppercase; letter-spacing: .04em; color: #78716c; }
+    .resumo strong { font-size: 16px; }
+    table { width: 100%; border-collapse: collapse; }
+    th { text-align: left; font-size: 10px; text-transform: uppercase; letter-spacing: .04em; color: #57534e; background: #eef2ff; padding: 6px 8px; }
+    td { padding: 5px 8px; border-bottom: 1px solid #f0efee; vertical-align: top; }
+    .num { text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; }
+    .entrada { color: #047857; }
+    .saida { color: #be123c; }
+    .neg { color: #be123c; }
+    .origem { color: #78716c; font-size: 11px; }
+    tr.anterior td { font-style: italic; color: #57534e; }
+    tfoot td { font-weight: 800; background: #f5f5f4; border-top: 2px solid #d6d3d1; }
+    .vazio { text-align: center; color: #a8a29e; padding: 18px; }
+    footer { margin-top: 18px; color: #a8a29e; font-size: 11px; text-align: right; }
+    .barra { max-width: 860px; margin: 0 auto 14px; display: flex; justify-content: flex-end; gap: 8px; }
+    .barra button { font: inherit; font-weight: 700; border: 0; border-radius: 12px; padding: 8px 14px; cursor: pointer; background: #6366f1; color: #fff; }
+    .barra button.leve { background: #fff; color: #44403c; box-shadow: inset 0 0 0 1px #d6d3d1; }
+    @media print {
+      body { background: #fff; padding: 0; }
+      .folha { box-shadow: none; border-radius: 0; padding: 0; max-width: none; }
+      .barra { display: none; }
+      thead { display: table-header-group; }
+      tr { break-inside: avoid; }
+      th, tfoot td { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+    }
+  </style>
+</head>
+<body>
+  <div class="barra">
+    <button type="button" class="leve" onclick="window.close()">Fechar</button>
+    <button type="button" onclick="window.print()">🖨️ Imprimir / Salvar PDF</button>
+  </div>
+  <main class="folha">
+    <header>
+      <div>
+        <h1>Extrato · {{ caixa.nome }}</h1>
+        <p class="sub">{{ caixa.get_tipo_display }} · {{ caixa.dono }}{% if caixa.detalhes %} · {{ caixa.detalhes }}{% endif %}</p>
+        <p class="sub">Período: {{ periodo.rotulo }}</p>
+      </div>
+      <div class="marca"><strong>Querência 🐎</strong>Prestação de contas</div>
+    </header>
+
+    <section class="resumo">
+      <div><span>Saldo anterior</span><strong class="{% if saldo_anterior < 0 %}neg{% endif %}">{{ saldo_anterior|brl }}</strong></div>
+      <div><span>Entradas</span><strong class="entrada">{{ entradas|brl }}</strong></div>
+      <div><span>Saídas</span><strong class="saida">{{ saidas|brl }}</strong></div>
+      <div><span>Saldo final</span><strong class="{% if saldo_final < 0 %}neg{% endif %}">{{ saldo_final|brl }}</strong></div>
+    </section>
+
+    <table>
+      <thead>
+        <tr><th>Data</th><th>Descrição</th><th class="num">Entrada</th><th class="num">Saída</th><th class="num">Saldo</th></tr>
+      </thead>
+      <tbody>
+        <tr class="anterior"><td>{{ periodo.inicio|date:"d/m/Y" }}</td><td>Saldo anterior</td><td></td><td></td><td class="num">{{ saldo_anterior|brl }}</td></tr>
+        {% for lc in lancamentos %}
+          <tr>
+            <td>{{ lc.data|date:"d/m/Y" }}</td>
+            <td>{{ lc.descricao }}<br><span class="origem">{{ lc.origem_texto }}</span></td>
+            <td class="num entrada">{% if lc.is_entrada %}{{ lc.valor|brl }}{% endif %}</td>
+            <td class="num saida">{% if not lc.is_entrada %}{{ lc.valor|brl }}{% endif %}</td>
+            <td class="num {% if lc.saldo_depois < 0 %}neg{% endif %}">{{ lc.saldo_depois|brl }}</td>
+          </tr>
+        {% empty %}
+          <tr><td colspan="5" class="vazio">Nada entrou nem saiu neste período.</td></tr>
+        {% endfor %}
+      </tbody>
+      <tfoot>
+        <tr><td></td><td>Totais do período</td><td class="num entrada">{{ entradas|brl }}</td><td class="num saida">{{ saidas|brl }}</td><td class="num">{{ saldo_final|brl }}</td></tr>
+      </tfoot>
+    </table>
+
+    <footer>Gerado em {{ gerado_em|date:"d/m/Y \à\s H:i" }}</footer>
+  </main>
+  <script>window.addEventListener("load", () => setTimeout(() => window.print(), 300));</script>
+</body>
+</html>

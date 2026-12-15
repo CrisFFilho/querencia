@@ -145,10 +145,18 @@ def _nova_linha(mensalidade, pessoa, config=None, valores=None) -> MensalidadePe
 
 
 def meses_pendentes(hoje: date | None = None) -> list[date]:
-    """Meses entre a última competência gerada e o mês atual que ainda não existem."""
+    """Meses entre a última competência gerada e o mês atual que ainda não existem.
+
+    Meses futuros gerados adiantado (para quem paga antes) não contam: senão, gerar fevereiro
+    em dezembro faria a rotina pular janeiro.
+    """
     atual = (hoje or timezone.localdate()).replace(day=1)
-    ultima = Mensalidade.objects.order_by("-competencia").values_list("competencia", flat=True)
-    ultima = ultima.first()
+    ultima = (
+        Mensalidade.objects.filter(competencia__lte=atual)
+        .order_by("-competencia")
+        .values_list("competencia", flat=True)
+        .first()
+    )
     if ultima is None:
         return [atual]
     meses = []
@@ -167,6 +175,40 @@ def gerar_mensalidades(hoje: date | None = None) -> list[Mensalidade]:
             criadas.append(criar_mensalidade(competencia))
         except IntegrityError:
             # Outro processo gerou esse mês ao mesmo tempo: segue o baile.
+            continue
+    return criadas
+
+
+def meses_ate(competencia: date, hoje: date | None = None) -> list[date]:
+    """O que gerar ao pedir um mês: ele e, se for futuro, os que faltam entre o atual e ele.
+
+    Assim não fica buraco: com fevereiro gerado adiantado, janeiro já existe e a rotina segue
+    do último mês até o atual sem pular nada.
+    """
+    competencia = competencia.replace(day=1)
+    atual = (hoje or timezone.localdate()).replace(day=1)
+    if competencia <= atual:
+        return [competencia]
+    existentes = set(
+        Mensalidade.objects.filter(competencia__range=(atual, competencia)).values_list(
+            "competencia", flat=True
+        )
+    )
+    meses, mes = [], atual
+    while mes <= competencia:
+        if mes not in existentes:
+            meses.append(mes)
+        mes = _proximo_mes(mes)
+    return meses
+
+
+def gerar_mes(competencia: date, hoje: date | None = None) -> list[Mensalidade]:
+    """Gera o mês pedido (e os que faltam antes dele, se for futuro). Pula o que já existe."""
+    criadas = []
+    for mes in meses_ate(competencia, hoje):
+        try:
+            criadas.append(criar_mensalidade(mes))
+        except IntegrityError:
             continue
     return criadas
 

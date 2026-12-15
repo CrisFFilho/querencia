@@ -106,25 +106,25 @@ def horario_padrao(invernada, data: date) -> HorarioEnsaio | None:
 
 
 def aviso_whatsapp(ensaio: Ensaio) -> str:
-    """Texto pronto para colar no grupo da invernada."""
-    from core.visual import estilo_invernada
+    """Texto pronto para colar no grupo da invernada.
 
-    emoji = estilo_invernada(ensaio.invernada.descricao)[0]
+    Sem emoji: o WhatsApp do Windows estraga os que vêm pelo link (aparece um losango com "?").
+    """
     quando = date_format(ensaio.data, "l, d/m").capitalize()
     if ensaio.horario:
         quando += f" às {hora_curta(ensaio.horario)}"
 
     if not ensaio.is_realizado:
-        linhas = [f"{emoji} *Ensaio da {ensaio.invernada} cancelado* 🌧️", f"📅 {quando}"]
+        linhas = [f"*Ensaio da {ensaio.invernada} cancelado*", quando]
         if ensaio.observacao:
-            linhas.append(f"📝 {ensaio.observacao}")
+            linhas.append(f"Obs.: {ensaio.observacao}")
         return "\n".join(linhas)
 
-    linhas = [f"{emoji} *Ensaio da {ensaio.invernada}*", f"📅 {quando}"]
+    linhas = [f"*Ensaio da {ensaio.invernada}*", quando]
     if ensaio.local:
-        linhas.append(f"📍 {ensaio.local}")
+        linhas.append(f"Local: {ensaio.local}")
     if ensaio.observacao:
-        linhas.append(f"📝 {ensaio.observacao}")
+        linhas.append(f"Obs.: {ensaio.observacao}")
     avisos = ensaio.faltas.filter(is_avisou=True).select_related("pessoa").order_by("pessoa__nome")
     if avisos:
         linhas += ["", "Já avisaram que não vão:"]

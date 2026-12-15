@@ -1,4 +1,4 @@
-{% load ctg %}
+{% load ctg cobranca %}
 <li id="linha-{{ linha.pk }}" class="cartao !p-4 {% if brilhar %}brilhar{% else %}surgir{% endif %}" style="--i: {{ indice|default:0 }}">
   <div class="flex flex-wrap items-center gap-3">
     <span class="grid h-11 w-11 shrink-0 place-items-center rounded-2xl font-display font-bold ring-2 {{ linha.pessoa.pk|avatar_cor }}">{{ linha.pessoa.nome|iniciais }}</span>
@@ -44,6 +44,10 @@
       {% if linha.is_pago %}
         <button hx-post="{% url 'mensalidades:desfazer' linha.pk %}" hx-target="closest li" hx-swap="outerHTML" class="btn-secundario btn-mini">↩️ Desfazer</button>
       {% else %}
+        {% with dev=linha|devedor %}
+          <a href="{{ dev.link_cobrar }}" target="_blank" rel="noopener" hx-boost="false" class="btn-secundario btn-mini"
+             title="{% if dev.telefone %}Abre a conversa com {{ dev.contato|default:dev.nome }} no WhatsApp{% else %}Sem telefone no cadastro: no WhatsApp você escolhe o contato{% endif %}">🟢 Cobrar</a>
+        {% endwith %}
         <button hx-get="{% url 'mensalidades:pagar' linha.pk %}" hx-target="closest li" hx-swap="outerHTML" class="btn-primario btn-mini">💸 Pagou!</button>
       {% endif %}
     </div>

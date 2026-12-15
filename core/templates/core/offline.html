@@ -1,0 +1,29 @@
+{% load static %}<!doctype html>
+<html lang="pt-br">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#10b981">
+  <title>Sem conexão · Querência</title>
+  {# Tudo aqui dentro: sem rede, não dá para buscar fonte nem CSS de fora #}
+  <style>
+    body { margin: 0; min-height: 100vh; display: grid; place-items: center; padding: 24px; box-sizing: border-box;
+           font: 600 16px/1.5 system-ui, "Segoe UI", Roboto, sans-serif; color: #44403c;
+           background: linear-gradient(160deg, #ecfdf5, #fffbeb 55%, #fff1f2); text-align: center; }
+    .cavalo { font-size: 96px; animation: flutuar 3s ease-in-out infinite; }
+    h1 { margin: 8px 0 4px; font-size: 26px; color: #1c1917; }
+    p { margin: 0 auto; max-width: 22rem; color: #78716c; }
+    button { margin-top: 20px; font: inherit; font-weight: 800; border: 0; border-radius: 16px; padding: 12px 20px;
+             background: #10b981; color: #fff; box-shadow: 0 10px 24px rgb(16 185 129 / .3); cursor: pointer; }
+    @keyframes flutuar { 50% { transform: translateY(-10px) rotate(-4deg); } }
+  </style>
+</head>
+<body>
+  <main>
+    <div class="cavalo">🐎</div>
+    <h1>Sem conexão com o galpão</h1>
+    <p>O celular não está alcançando o sistema. Confira se está no mesmo Wi-Fi do computador e se ele está ligado.</p>
+    <button type="button" onclick="location.reload()">🔄 Tentar de novo</button>
+  </main>
+</body>
+</html>

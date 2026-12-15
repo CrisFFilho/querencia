@@ -69,6 +69,10 @@ htmx.onLoad((raiz) => {
   animarContadores(raiz);
   raiz.querySelectorAll?.("#avisos .toast").forEach((t) => sumirDepois(t));
   if (raiz.querySelector?.("[data-confete]")) soltarConfete();
+  // Faixa de meses (Mensalidades): no celular ela rola de lado; centraliza o mês aberto.
+  const mes = raiz.querySelector?.("[data-mes-escolhido]");
+  const faixa = mes?.closest("[data-meses]");
+  if (faixa) faixa.scrollLeft = mes.offsetLeft - (faixa.clientWidth - mes.clientWidth) / 2;
 });
 
 document.body.addEventListener("toast", (e) => mostrarAviso(e.detail.texto, e.detail.tipo));
@@ -97,3 +101,10 @@ document.addEventListener("click", async (e) => {
   }
   mostrarAviso("Copiado! É só colar no grupo 📋");
 });
+
+// App no celular: o service worker só mostra a página de "sem conexão" quando a rede cai.
+// O navegador só aceita service worker em endereço seguro (https ou localhost); pelo IP da rede
+// ele não registra, e tudo continua funcionando normalmente.
+if ("serviceWorker" in navigator && window.isSecureContext) {
+  window.addEventListener("load", () => navigator.serviceWorker.register("/sw.js").catch(() => {}));
+}

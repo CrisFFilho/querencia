@@ -1,4 +1,4 @@
-from datetime import timedelta
+from datetime import date, timedelta
 
 from django.contrib import messages
 from django.db.models import Prefetch, Q
@@ -7,6 +7,7 @@ from django.urls import reverse, reverse_lazy
 from django.utils import timezone
 from django.views.decorators.http import require_POST
 
+from cobrancas.devedores import devedor_da_pessoa
 from core.invernada import invernada_atual
 from core.views_genericas import CriarView, EditarView, ExcluirView
 
@@ -71,6 +72,29 @@ def _historico(pessoa, limite=8):
     return itens
 
 
+def _meses_da_pessoa(pessoa, hoje):
+    """Os 12 meses do ano da pessoa: pago, atrasado, em aberto ou fora do mês."""
+    linhas = {
+        linha.mensalidade.competencia.month: linha
+        for linha in pessoa.mensalidades.filter(
+            mensalidade__competencia__year=hoje.year
+        ).select_related("mensalidade")
+    }
+    meses = []
+    for n in range(1, 13):
+        linha = linhas.get(n)
+        if linha is None:
+            situacao = None
+        elif linha.is_pago:
+            situacao = "pago"
+        elif linha.mensalidade.data_limite < hoje:
+            situacao = "atrasado"
+        else:
+            situacao = "aberto"
+        meses.append({"competencia": date(hoje.year, n, 1), "linha": linha, "situacao": situacao})
+    return meses
+
+
 def detalhe(request, pk):
     pessoa = get_object_or_404(Pessoa, pk=pk)
     hoje = timezone.localdate()
@@ -81,9 +105,9 @@ def detalhe(request, pk):
         "vinculos": pessoa.pessoas_invernada.select_related("invernada").order_by("-is_principal"),
         "responsaveis": pessoa.responsaveis.select_related("responsavel"),
         "dependentes": pessoa.dependentes.select_related("pessoa"),
-        "mensalidades": pessoa.mensalidades.select_related("mensalidade").order_by(
-            "-mensalidade__competencia"
-        )[:6],
+        "ano": hoje.year,
+        "meses_da_pessoa": _meses_da_pessoa(pessoa, hoje),
+        "divida": devedor_da_pessoa(pessoa, hoje),
         "faltas": faltas[:6],
         "faltas_90_dias": faltas.filter(
             ensaio__data__gte=hoje - timedelta(days=90), ensaio__data__lte=hoje

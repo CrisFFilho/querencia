@@ -22,6 +22,7 @@
       <div class="mt-5 flex flex-wrap gap-2">
         <a href="{% url 'ensaios:lista' %}" class="btn-amarelo">💃 Fazer chamada</a>
         <a href="{% url 'mensalidades:lista' %}" class="rounded-2xl bg-white/25 px-4 py-2.5 font-display font-semibold transition hover:-translate-y-0.5 hover:bg-white/40">💸 Registrar pagamento</a>
+        <a href="{% url 'cobrancas:devedores' %}" class="rounded-2xl bg-white/25 px-4 py-2.5 font-display font-semibold transition hover:-translate-y-0.5 hover:bg-white/40">📣 Quem está devendo</a>
         <a href="{% url 'cadastro:criar' %}" class="rounded-2xl bg-white/25 px-4 py-2.5 font-display font-semibold transition hover:-translate-y-0.5 hover:bg-white/40">➕ Nova pessoa</a>
       </div>
     </div>
@@ -37,6 +38,16 @@
   {% for aviso in pendencias %}
     <div class="surgir mb-3 rounded-3xl bg-orange-50 p-4 font-bold text-orange-800 ring-2 ring-orange-200">⚠️ {{ aviso }}</div>
   {% endfor %}
+  {% if atraso.total %}
+    {# Somando todos os meses: o card do mês sozinho esconde quem deve vários meses #}
+    <a href="{% url 'cobrancas:devedores' %}" class="surgir mb-4 flex flex-wrap items-center justify-between gap-3 rounded-3xl bg-rose-50 p-4 ring-2 ring-rose-200 transition hover:-translate-y-0.5 hover:shadow-lg" data-atraso>
+      <p class="font-bold text-rose-900">
+        📣 <span class="font-display text-xl">{{ atraso.total|brl }}</span> em atraso, somando todos os meses
+        <span class="block text-sm font-semibold text-rose-700 sm:inline">· {{ atraso.pessoas }} pessoa{{ atraso.pessoas|pluralize }}{% if atraso.mensalidades %} · {{ atraso.mensalidades }} mensalidade{{ atraso.mensalidades|pluralize }}{% endif %}{% if atraso.parcelas %} · {{ atraso.parcelas }} parcela{{ atraso.parcelas|pluralize }}{% endif %}</span>
+      </p>
+      <span class="btn-secundario btn-mini">Ver quem está devendo →</span>
+    </a>
+  {% endif %}
 
   {# Números #}
   <div class="mb-6 grid grid-cols-2 gap-4 lg:grid-cols-4">
@@ -47,6 +58,7 @@
         <p class="font-display text-3xl font-bold text-yellow-600"><span data-contar="{{ resumo_mes.pagas|porcentagem:resumo_mes.qtd }}">{{ resumo_mes.pagas|porcentagem:resumo_mes.qtd }}</span>%</p>
         <p class="text-sm font-bold text-stone-500">{{ resumo_mes.pagas }}/{{ resumo_mes.qtd }} pagas · {{ resumo_mes.recebido|brl }}</p>
         <div class="mt-2 h-2 overflow-hidden rounded-full bg-stone-100"><div class="barra-encher h-full rounded-full bg-gradient-to-r from-yellow-400 to-amber-400" style="width: {{ resumo_mes.pagas|porcentagem:resumo_mes.qtd }}%"></div></div>
+        {% if meses_anteriores.qtd %}<p class="mt-2 text-xs font-extrabold text-rose-600">⏰ + {{ meses_anteriores.total|brl }} de meses anteriores ({{ meses_anteriores.qtd }})</p>{% endif %}
       {% else %}
         <p class="font-display text-2xl font-bold text-stone-300">—</p>
       {% endif %}

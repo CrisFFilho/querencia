@@ -2,15 +2,19 @@ from decimal import Decimal
 
 from django.db.models import Count, DecimalField, OuterRef, Q, Subquery, Sum, Value
 from django.db.models.functions import Coalesce
+from django.http import Http404
 from django.shortcuts import get_object_or_404, render
 from django.urls import reverse, reverse_lazy
+from django.utils import timezone
 from django.views.decorators.http import require_POST
 
 from caixas.forms import PagamentoForm
 from caixas.services import sincronizar, sugestao_para
 from core.invernada import invernada_atual, por_pessoa
 from core.views_genericas import CriarView, EditarView, ExcluirView, avisar
+from mensalidades.models import MensalidadePessoa
 
+from .devedores import devedores as listar_devedores
 from .forms import CobrancaForm, ParcelaForm
 from .models import Cobranca, Parcela
 
@@ -212,3 +216,65 @@ class ParcelaExcluir(ExcluirView):
 
     def get_success_url(self):
         return reverse("cobrancas:detalhe", args=[self.object.cobranca_id])
+
+
+def _render_devedores(request):
+    hoje = timezone.localdate()
+    grupos = listar_devedores(hoje, invernada_atual(request))
+    return render(
+        request,
+        "cobrancas/devedores.html",
+        {
+            "hoje": hoje,
+            "grupos": grupos,
+            "total": sum((g.total for g in grupos), Decimal("0")),
+            "qtd_devedores": sum(len(g.devedores) for g in grupos),
+        },
+    )
+
+
+def devedores(request):
+    """Quem está com mensalidade ou parcela vencida, por invernada, com mensagens prontas."""
+    return _render_devedores(request)
+
+
+def _atualizar_lista(request, texto, confete=False):
+    """Troca só a lista de devedores (sem recarregar a página nem perder a rolagem)."""
+    resposta = _render_devedores(request)
+    resposta["HX-Retarget"] = "#devedores-conteudo"
+    resposta["HX-Reselect"] = "#devedores-conteudo"
+    resposta["HX-Reswap"] = "outerHTML"
+    return avisar(resposta, texto, confete=confete)
+
+
+def devedores_pagar(request, tipo, pk):
+    """Dar baixa numa dívida direto da lista de quem está devendo.
+
+    Mesma regra dos botões "Pagou!" de Mensalidades e de Cobranças: marca como pago e lança
+    no caixa escolhido.
+    """
+    if tipo == "mensalidade":
+        modelo, relacoes = MensalidadePessoa, ("pessoa", "mensalidade", "invernada")
+    elif tipo == "parcela":
+        modelo, relacoes = Parcela, ("cobranca__pessoa",)
+    else:
+        raise Http404
+    divida = get_object_or_404(modelo.objects.select_related(*relacoes), pk=pk)
+    if divida.is_pago:
+        return _atualizar_lista(request, "Essa já estava paga 👍")
+
+    sugestao = sugestao_para(divida, invernada_atual(request))
+    form = PagamentoForm(request.POST or None, sugestao=sugestao)
+    if request.method == "POST" and form.is_valid():
+        divida.is_pago = True
+        divida.data_pagamento = form.cleaned_data["data_pagamento"]
+        divida.forma_pagamento = form.cleaned_data["forma_pagamento"]
+        divida.save()
+        sincronizar(divida, form.cleaned_data.get("caixa"))
+        if tipo == "mensalidade":
+            texto = f"{divida.pessoa.nome} pagou! 🎉"
+        else:
+            texto = f"{divida.cobranca.devedor} pagou a parcela {divida.numero}! 🎉"
+        return _atualizar_lista(request, texto, confete=True)
+    contexto = {"form": form, "url": request.path, "alvo": f"pagar-{tipo}-{pk}"}
+    return render(request, "cobrancas/_pagar_divida.html", contexto)
