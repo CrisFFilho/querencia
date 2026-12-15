@@ -35,6 +35,34 @@ CABECALHO = [
 FORMATO_MOEDA = '"R$" #,##0.00'
 TAMANHO = 13  # fonte da planilha do Excel, maior que o padrão para ler e assinar no papel
 
+# Folha A4 deitada, em pontos (1 polegada = 72 pontos). A lista inteira cabe numa folha:
+# a altura das linhas das pessoas é calculada para isso, sem o Excel encolher a página
+# (encolher deixa algumas bordas mais grossas que outras na impressão). O "ajustar a uma
+# página" fica sempre ligado como garantia: ele só encolhe quando passa, nunca aumenta.
+MARGEM = {"left": 0.4, "right": 0.4, "top": 0.4, "bottom": 0.55, "header": 0.2, "footer": 0.25}
+ALTURA_UTIL = 595.3 - (MARGEM["top"] + MARGEM["bottom"]) * 72
+ALTURAS_FIXAS = {"titulo": 24, "data_limite": 18, "espaco": 6, "cabecalho": 34, "total": 18}
+TOTAIS = 4  # Total, Recebido, Falta receber, Pagos
+FOLGA = 12
+ALTURA_MAXIMA = 30  # bom espaço para assinar
+ALTURA_MINIMA = 18  # menos que isso a fonte 13 não cabe
+LARGURAS = (5, 37, 13, 14, 7, 17, 40)  # Nº, Nome, Invernada, Valor, Pago, Data, Assinatura
+
+
+def altura_das_linhas(pessoas: int) -> tuple[float, bool]:
+    """Altura de cada linha de pessoa e se o Excel precisa encolher a folha para caber.
+
+    Até umas 19 pessoas, cabe tudo em tamanho real. Mais que isso, as linhas ficam na altura
+    mínima e o Excel encolhe a folha inteira para continuar numa página só.
+    """
+    f = ALTURAS_FIXAS
+    fixo = f["titulo"] + f["data_limite"] + 2 * f["espaco"] + f["cabecalho"] + TOTAIS * f["total"]
+    livre = ALTURA_UTIL - fixo - FOLGA
+    altura = min(ALTURA_MAXIMA, int(livre / max(pessoas, 1)))
+    if altura >= ALTURA_MINIMA:
+        return altura, False
+    return ALTURA_MINIMA, True
+
 
 @dataclass
 class ListaMes:
@@ -139,21 +167,27 @@ def excel_mes(request, ano, mes):
     meio = Alignment(vertical="center")
     centro = Alignment(horizontal="center", vertical="center")
 
+    altura, _ = altura_das_linhas(len(lista.linhas))
+    alturas = ALTURAS_FIXAS
     ws.append(["", lista.titulo])
+    ws.row_dimensions[1].height = alturas["titulo"]
     ws.append(["", f"Data limite: {lista.data_limite:%d/%m/%Y}"])
+    ws.row_dimensions[2].height = alturas["data_limite"]
     ws.append([])
+    ws.row_dimensions[3].height = alturas["espaco"]
     ws.append(CABECALHO)
     linha_cab = ws.max_row
+    ws.row_dimensions[linha_cab].height = alturas["cabecalho"]
     for celula in ws[linha_cab]:
         celula.font = Font(bold=True, size=TAMANHO)
         celula.fill = PatternFill("solid", fgColor="FEF3C7")
         celula.border = borda
-        celula.alignment = centro
+        celula.alignment = Alignment(horizontal="center", vertical="center", wrap_text=True)
 
     for numero, linha in enumerate(lista.linhas, start=1):
         ws.append(_celulas(numero, linha))
         r = ws.max_row
-        ws.row_dimensions[r].height = 30  # espaço para assinar à mão
+        ws.row_dimensions[r].height = altura
         for celula in ws[r]:
             celula.border = borda
             celula.alignment = meio
@@ -165,32 +199,39 @@ def excel_mes(request, ano, mes):
         if not linha.is_pago:
             ws.cell(r, 5).font = Font(bold=True, size=TAMANHO, color="BE123C")
 
-    ws.append([])
+    # append([]) não cria linha no openpyxl: a linha em branco é pulada à mão.
+    ws.row_dimensions[ws.max_row + 1].height = alturas["espaco"]
+    proxima = ws.max_row + 2
     for rotulo, valor in (
         ("Total", lista.total),
         ("Recebido", lista.recebido),
         ("Falta receber", lista.falta),
         ("Pagos", f"{lista.pagos} de {len(lista.linhas)}"),
     ):
-        ws.append(["", rotulo, "", valor])
-        ws.cell(ws.max_row, 2).font = Font(bold=True, size=TAMANHO)
-        ws.cell(ws.max_row, 4).number_format = FORMATO_MOEDA
-        ws.cell(ws.max_row, 4).font = Font(bold=True, size=TAMANHO)
-        ws.cell(ws.max_row, 4).alignment = Alignment(horizontal="right")
+        ws.cell(proxima, 2, rotulo).font = Font(bold=True, size=TAMANHO)
+        total = ws.cell(proxima, 4, valor)
+        total.number_format = FORMATO_MOEDA
+        total.font = Font(bold=True, size=TAMANHO)
+        total.alignment = Alignment(horizontal="right")
+        ws.row_dimensions[proxima].height = alturas["total"]
+        proxima += 1
     ws["B1"].font = Font(bold=True, size=TAMANHO + 4)
     ws["B2"].font = Font(size=TAMANHO)
 
-    # Larguras pensadas para a fonte maior: nome e assinatura bem largos.
-    for coluna, largura in zip("ABCDEFG", (5, 42, 14, 15, 8, 20, 48), strict=True):
+    # Nome e assinatura bem largos. A soma cabe na largura da folha em tamanho real
+    # (cada unidade de largura dá uns 5,6 pontos no papel; cabem uns 140).
+    for coluna, largura in zip("ABCDEFG", LARGURAS, strict=True):
         ws.column_dimensions[coluna].width = largura
     ws.freeze_panes = ws.cell(linha_cab + 1, 1)
-    ws.print_title_rows = f"{linha_cab}:{linha_cab}"
     ws.page_setup.orientation = "landscape"
     ws.page_setup.paperSize = ws.PAPERSIZE_A4
+    for lado, polegadas in MARGEM.items():
+        setattr(ws.page_margins, lado, polegadas)
+    ws.print_options.horizontalCentered = True
     ws.page_setup.fitToWidth = 1
-    ws.page_setup.fitToHeight = 0
+    ws.page_setup.fitToHeight = 1
     ws.sheet_properties.pageSetUpPr.fitToPage = True
-    ws.oddFooter.center.text = f"Gerado em {timezone.localtime():%d/%m/%Y} · página &P de &N"
+    ws.oddFooter.center.text = f"Gerado em {timezone.localtime():%d/%m/%Y}"
 
     arquivo = BytesIO()
     wb.save(arquivo)

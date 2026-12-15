@@ -76,9 +76,35 @@ def test_excel_pronto_para_imprimir(client, dezembro):
     assert ws["D6"].value == Decimal("30") or ws["D6"].value == 30
     assert ws["D6"].number_format == '"R$" #,##0.00'
     assert ws["B5"].font.size == 13
-    assert ws.column_dimensions["B"].width >= 40
+    assert ws.column_dimensions["B"].width >= 35
     assert ws.column_dimensions["G"].width >= 40
     assert ws.page_setup.orientation == "landscape"
+    # 2 pessoas: linhas altas; "ajustar a uma página" sempre ligado como garantia
+    assert ws.row_dimensions[5].height == ws.row_dimensions[6].height == 30
+    assert ws.sheet_properties.pageSetUpPr.fitToPage
+    assert (ws.page_setup.fitToWidth, ws.page_setup.fitToHeight) == (1, 1)
+    assert ws["B8"].value == "Total" and ws["D11"].value == "1 de 2"
+
+
+@pytest.mark.parametrize("pessoas", [1, 16, 20, 25, 60])
+def test_a_lista_inteira_cabe_numa_folha(pessoas):
+    from .exportar import (
+        ALTURA_MINIMA,
+        ALTURA_UTIL,
+        ALTURAS_FIXAS,
+        FOLGA,
+        TOTAIS,
+        altura_das_linhas,
+    )
+
+    altura, encolher = altura_das_linhas(pessoas)
+    f = ALTURAS_FIXAS
+    fixo = f["titulo"] + f["data_limite"] + 2 * f["espaco"] + f["cabecalho"] + TOTAIS * f["total"]
+    assert altura >= ALTURA_MINIMA
+    if not encolher:
+        assert fixo + pessoas * altura + FOLGA <= ALTURA_UTIL
+    else:
+        assert pessoas * ALTURA_MINIMA + fixo + FOLGA > ALTURA_UTIL  # só encolhe se precisa
 
 
 def test_botao_exportar_so_com_o_mes_gerado(client, dezembro):
